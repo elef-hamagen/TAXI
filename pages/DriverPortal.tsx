@@ -615,6 +615,7 @@ export const DriverPortal: React.FC<DriverPortalProps> = ({ onLogout }) => {
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setIsOnline(!isOnline)}
                 className={`w-full sm:w-auto min-h-11 px-5 py-2 rounded-md font-semibold text-sm transition-colors ${isOnline ? 'bg-white text-slate-900 border border-slate-200 hover:bg-slate-50' : 'btn-accent'}`}
               >
@@ -635,7 +636,7 @@ export const DriverPortal: React.FC<DriverPortalProps> = ({ onLogout }) => {
               <div className="flex items-center gap-2.5 px-1 py-1">
                 <div className="p-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200"><Briefcase size={15} /></div>
                 <span className="font-bold text-slate-900 text-sm tracking-wide">אפ בי ווב בע"מ</span>
-                <button className="mr-auto inline-flex items-center gap-1.5 text-xs text-blue-700 hover:text-blue-900 transition-colors font-semibold">
+                <button type="button" onClick={() => setActiveTab('profile')} className="mr-auto inline-flex min-h-11 items-center gap-1.5 px-2 text-xs text-blue-700 hover:text-blue-900 transition-colors font-semibold">
                   <Edit3 size={13} />
                   ערוך
                 </button>
@@ -810,7 +811,7 @@ export const DriverPortal: React.FC<DriverPortalProps> = ({ onLogout }) => {
             </div>
             <div className="space-y-4">
               {recentRides.map(ride => (
-                <div key={ride.orderId} onClick={() => navigate(`/complete-ride?orderId=${ride.orderId}&phone=${driver.phone}`)} className="driver-ride-card bg-white p-4 sm:p-5 rounded-lg border border-slate-200 cursor-pointer transition-colors group">
+                <div key={ride.orderId} role="button" tabIndex={0} onClick={() => navigate(`/complete-ride?orderId=${ride.orderId}&phone=${driver.phone}`)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/complete-ride?orderId=${ride.orderId}&phone=${driver.phone}`); } }} className="driver-ride-card bg-white p-4 sm:p-5 rounded-lg border border-slate-200 cursor-pointer transition-colors group">
                   <div className="flex justify-between items-center mb-3">
                     <span className="text-xs text-slate-500 font-bold uppercase tracking-wider">#{ride.orderId}</span>
                     <OrderBadge status={ride.status} />

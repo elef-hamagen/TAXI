@@ -107,7 +107,7 @@ export const ManualDriverAdd: React.FC = () => {
       <div className="bg-slate-900 text-white p-6 shadow-md">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
             <div className="flex items-center gap-4">
-                <Link to="/admin" className="p-2 hover:bg-slate-800 rounded-full transition">
+                <Link to="/admin" aria-label="חזרה ללוח הבקרה" className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-slate-800 rounded-full transition">
                     <ArrowRight size={24} />
                 </Link>
                 <h1 className="text-2xl font-bold flex items-center gap-2">

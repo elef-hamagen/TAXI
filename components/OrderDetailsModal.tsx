@@ -339,7 +339,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                     </div>
                     <p className="text-slate-500 text-xs mt-1">נוצר ב: {new Date(order.createdAt || '').toLocaleString('he-IL')}</p>
                 </div>
-                <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-xl text-slate-500 hover:text-slate-700 transition-colors" aria-label="סגור"><X size={20} /></button>
+                <button type="button" onClick={onClose} className="p-2 hover:bg-slate-100 rounded-xl text-slate-500 hover:text-slate-700 transition-colors" aria-label="סגור"><X size={20} /></button>
             </header>
 
             <form onSubmit={handleSubmit(handleSave)} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6">

@@ -116,6 +116,7 @@ export const Login: React.FC<LoginProps> = ({ onLogin, isDarkTheme, onToggleThem
         </div>
 
         <button
+          type="button"
           onClick={() => setShowUrlInput(!showUrlInput)}
           className={`absolute top-6 right-6 min-h-11 min-w-11 flex items-center justify-center transition-colors rounded-md border ${
             !scriptUrl ? 'bg-gold-500 text-midnight-950 border-gold-500' : 'text-text-muted hover:text-text-primary bg-white/5 border-white/10'

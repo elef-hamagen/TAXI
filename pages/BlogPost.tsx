@@ -25,7 +25,7 @@ export const BlogPost: React.FC = () => {
     return (
       <div className="passenger-public-page min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4" dir={direction}>
         <h2 className="text-2xl font-bold text-slate-800 mb-4">{t('המאמר לא נמצא')}</h2>
-        <button onClick={() => navigate('/blog')} className="text-yellow-600 font-bold hover:underline">
+        <button type="button" onClick={() => navigate('/blog')} className="inline-flex min-h-11 items-center px-3 text-yellow-700 font-bold hover:underline">
           {t('חזרה למגזין המוניות')}
         </button>
       </div>
@@ -79,7 +79,7 @@ export const BlogPost: React.FC = () => {
         <div className="relative z-10 max-w-4xl mx-auto px-4 pt-20 sm:pt-10 pb-16">
           <Link 
             to="/blog"
-            className="inline-flex items-center gap-2 text-slate-300 hover:text-white bg-slate-800/50 px-4 py-2 rounded-full backdrop-blur-md transition-all mb-8 border border-slate-700/50"
+            className="inline-flex min-h-11 items-center gap-2 text-slate-300 hover:text-white bg-slate-800/50 px-4 py-2 rounded-full backdrop-blur-md transition-all mb-8 border border-slate-700/50"
           >
             <ArrowLeft className="w-4 h-4" />
             <span className="text-sm font-medium">{t('חזרה למגזין')}</span>
@@ -135,7 +135,8 @@ export const BlogPost: React.FC = () => {
             </div>
 
             <button 
-              className="w-full md:w-auto flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-6 py-3 rounded-xl font-bold transition-colors"
+              type="button"
+              className="w-full md:w-auto min-h-11 flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 px-6 py-3 rounded-xl font-bold transition-colors"
               onClick={() => {
                 if(navigator.share) {
                   navigator.share({

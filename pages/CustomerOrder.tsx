@@ -578,7 +578,7 @@ export const CustomerOrder: React.FC = () => {
                                                         setIsLoading(false);
                                                     });
                                                 }}
-                                                className="flex items-center gap-1.5 text-xs font-black text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-xl hover:bg-emerald-100 transition-colors"
+                                                className="flex min-h-11 items-center gap-1.5 text-xs font-black text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl hover:bg-emerald-100 transition-colors"
                                             >
                                                 <MapPin size={14} /> זהה מיקום
                                             </button>

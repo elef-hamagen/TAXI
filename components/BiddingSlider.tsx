@@ -67,7 +67,7 @@ export const BiddingSlider: React.FC<BiddingSliderProps> = ({
             >
               <motion.div 
                 className={cn(
-                  "w-10 h-10 rounded-full flex items-center justify-center transition-colors bg-white shadow-md relative",
+                  "w-11 h-11 rounded-full flex items-center justify-center transition-colors bg-white shadow-md relative",
                   isSelected ? "border-0 shadow-[0_4px_20px_theme(colors.primary.500)] bg-primary-50" : 
                   isActive ? "border-4 border-primary-500" : "border-4 border-slate-300 active:scale-95"
                 )}

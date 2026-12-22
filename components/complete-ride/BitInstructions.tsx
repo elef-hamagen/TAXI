@@ -78,6 +78,7 @@ export const BitInstructions: React.FC<BitInstructionsProps> = ({ financeData, i
                     פתח Bit
                 </button>
                 <button
+                    type="button"
                     onClick={() => handleOpenApp('paybox')}
                     className="min-h-12 bg-red-700 text-white rounded-xl font-bold hover:bg-red-800 transition flex items-center justify-center gap-2 sm:col-span-2"
                 >
@@ -90,7 +91,7 @@ export const BitInstructions: React.FC<BitInstructionsProps> = ({ financeData, i
                 <a
                     href="#"
                     onClick={(e) => { e.preventDefault(); window.open('https://www.bitpay.co.il', '_blank'); }}
-                    className="text-xs text-blue-700 underline"
+                    className="inline-flex min-h-11 items-center px-3 text-xs text-blue-700 underline"
                 >
                     האפליקציה לא נפתחת? לחץ כאן
                 </a>

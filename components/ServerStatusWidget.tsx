@@ -78,8 +78,9 @@ export const ServerStatusWidget: React.FC<ServerStatusWidgetProps> = ({ serverSp
                                 </span>
                             </>
                         ) : (
-                            <div
-                                className="flex items-center gap-1 cursor-pointer group relative"
+                            <button
+                                type="button"
+                                className="flex items-center gap-1 cursor-pointer group relative bg-transparent border-0 p-0"
                                 onClick={() => {
                                     if (status?.qr) setIsQrModalOpen(true);
                                     else setShowFolderInstructions(true);
@@ -95,7 +96,7 @@ export const ServerStatusWidget: React.FC<ServerStatusWidgetProps> = ({ serverSp
                                         </span>
                                     )}
                                 </div>
-                            </div>
+                            </button>
                         )}
                     </div>
                 </div>
@@ -128,7 +129,7 @@ export const ServerStatusWidget: React.FC<ServerStatusWidgetProps> = ({ serverSp
             {isQrModalOpen && status?.qr && (
                 <div className="fixed inset-0 bg-slate-950/75 z-[9999] flex items-center justify-center backdrop-blur-md p-3 sm:p-4 overflow-y-auto">
                     <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden relative my-auto border border-slate-100 max-h-[95vh] overflow-y-auto">
-                        <button onClick={() => setIsQrModalOpen(false)} className="absolute top-4 right-4 p-2 bg-gray-100 rounded-full hover:bg-gray-200 z-10"><X size={20} /></button>
+                        <button type="button" onClick={() => setIsQrModalOpen(false)} aria-label="סגור חלון QR" className="absolute top-4 right-4 min-h-11 min-w-11 flex items-center justify-center p-2 bg-gray-100 rounded-full hover:bg-gray-200 z-10"><X size={20} /></button>
                         <div className="p-8 flex flex-col items-center">
                             <h2 className="text-2xl font-black text-slate-900 mb-2">סריקת חיבור לוואטסאפ</h2>
                             <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 mb-4 w-full">
@@ -168,7 +169,7 @@ export const ServerStatusWidget: React.FC<ServerStatusWidgetProps> = ({ serverSp
                     <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-6 relative my-auto border border-slate-100">
                         <div className="flex justify-between items-center mb-4">
                             <h3 className="text-xl font-bold flex items-center gap-2"><Zap className="text-yellow-500" /> הפעלת השרת</h3>
-                            <button onClick={() => setShowFolderInstructions(false)}><X className="text-gray-400" /></button>
+                            <button type="button" onClick={() => setShowFolderInstructions(false)} aria-label="סגור הוראות הפעלה" className="min-h-11 min-w-11 flex items-center justify-center rounded-full"><X className="text-gray-400" /></button>
                         </div>
 
                         <div className="space-y-4">

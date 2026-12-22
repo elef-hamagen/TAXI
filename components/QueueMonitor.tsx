@@ -47,7 +47,7 @@ export const QueueMonitor: React.FC = () => {
       <div className="dashboard-panel p-6 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3"><div className="rounded-xl bg-indigo-100 p-3 text-indigo-700"><BellRing size={20} /></div><div><h2 className="text-xl font-black text-slate-900">ניטור תורי הודעות</h2><p className="text-xs text-slate-500">רענון אוטומטי כל 30 שניות</p></div></div>
-        <button onClick={refresh} className="admin-button-secondary inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold"><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> רענן</button>
+        <button type="button" onClick={refresh} disabled={loading} className="admin-button-secondary inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold"><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> רענן</button>
       </div>
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">{error}</div>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

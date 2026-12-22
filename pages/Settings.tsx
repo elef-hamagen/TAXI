@@ -1170,7 +1170,7 @@ export const Settings: React.FC = () => {
                     type="button"
                     onClick={() => setSettings({ ...settings, BRIDGE_MODE: mode.id })}
                     aria-pressed={(settings['BRIDGE_MODE'] || 'AUTO') === mode.id}
-                    className={`px-5 py-2.5 rounded-xl text-xs font-black transition-all ${
+                    className={`tab-pill px-5 py-2.5 rounded-xl text-xs font-black transition-all ${
                       (settings['BRIDGE_MODE'] || 'AUTO') === mode.id 
                       ? 'bg-white text-slate-900 shadow-lg' 
                       : 'text-slate-400 hover:text-white hover:bg-slate-700'

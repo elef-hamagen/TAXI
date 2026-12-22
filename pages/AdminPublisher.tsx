@@ -248,6 +248,7 @@ export const AdminPublisher: React.FC = () => {
                 {text && (
                     <section className="admin-section overflow-hidden">
                         <button
+                            type="button"
                             onClick={() => setShowPreview(!showPreview)}
                             className="w-full flex items-center justify-between px-5 py-4 bg-slate-50 rounded-[1.5rem] hover:bg-slate-100 transition-colors"
                         >
@@ -287,6 +288,7 @@ export const AdminPublisher: React.FC = () => {
 
                 {/* Publish button */}
                 <button
+                    type="button"
                     onClick={handlePublish}
                     disabled={publishing || !text.trim() || !targets.length}
                     className="w-full py-4 rounded-2xl font-black text-lg bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-lg shadow-purple-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"

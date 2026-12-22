@@ -147,7 +147,7 @@ export const PendingDriversPanel: React.FC<PendingDriversPanelProps> = ({ authTo
                 <div className="bg-red-50 border border-red-200 rounded-2xl p-6 flex items-center gap-3" dir="rtl">
                     <AlertCircle className="text-red-500" size={20} />
                     <span className="text-red-700 font-medium">{error}</span>
-                    <button onClick={() => void fetchPending()} className="mr-auto text-xs text-red-600 hover:text-red-800 flex items-center gap-1 transition">
+                    <button type="button" onClick={() => void fetchPending()} className="mr-auto text-xs text-red-600 hover:text-red-800 flex items-center gap-1 transition">
                         <RefreshCw size={12} /> נסה שוב
                     </button>
                 </div>
@@ -157,7 +157,7 @@ export const PendingDriversPanel: React.FC<PendingDriversPanelProps> = ({ authTo
             <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 flex items-center gap-3">
                 <CheckCircle className="text-emerald-500" size={20} />
                 <span className="text-emerald-700 font-medium">אין נהגים ממתינים לאישור</span>
-                <button onClick={() => void fetchPending()} className="mr-auto text-xs text-emerald-600 hover:text-emerald-800 flex items-center gap-1 transition">
+                <button type="button" onClick={() => void fetchPending()} className="mr-auto text-xs text-emerald-600 hover:text-emerald-800 flex items-center gap-1 transition">
                     <RefreshCw size={12} /> רענן
                 </button>
             </div>
@@ -175,6 +175,7 @@ export const PendingDriversPanel: React.FC<PendingDriversPanelProps> = ({ authTo
                     {drivers.length}
                 </span>
                 <button
+                    type="button"
                     onClick={() => void fetchPending()}
                     className="inline-flex items-center gap-2 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-2xl text-white text-xs font-black transition"
                 >
@@ -234,6 +235,7 @@ export const PendingDriversPanel: React.FC<PendingDriversPanelProps> = ({ authTo
                         {/* Actions */}
                         <div className="flex gap-2 flex-shrink-0">
                             <button
+                                type="button"
                                 onClick={() => handleApprove(driver.driverId)}
                                 disabled={actionLoading !== null}
                                 className="flex items-center gap-1.5 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-black rounded-xl transition disabled:opacity-50"

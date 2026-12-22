@@ -1472,9 +1472,9 @@ export const AdminDashboard: React.FC = () => {
                className="admin-card border border-indigo-500/10 max-w-xl w-full relative max-h-[90vh] overflow-y-auto"
                dir="rtl"
              >
-                <div className="absolute top-4 left-4 p-2 bg-white/5 rounded-full cursor-pointer hover:bg-white/10" onClick={() => setAiBriefing(null)}>
+                <button type="button" aria-label="סגור סיכום מנהלים" className="absolute top-4 left-4 min-h-11 min-w-11 flex items-center justify-center p-2 bg-white/5 rounded-full cursor-pointer hover:bg-white/10" onClick={() => setAiBriefing(null)}>
                    <XCircle size={24} className="text-slate-400" />
-                </div>
+                </button>
                 <h2 className="text-2xl font-black mb-6 flex items-center gap-3">
                    <Sparkles className="text-indigo-400" size={28} />
                    סיכום מנהלים AI
@@ -1482,7 +1482,7 @@ export const AdminDashboard: React.FC = () => {
                 <div className="text-slate-300 leading-relaxed whitespace-pre-wrap font-medium">
                    {aiBriefing}
                 </div>
-                <button onClick={() => setAiBriefing(null)} className="admin-button-secondary w-full mt-8">סגור</button>
+                <button type="button" onClick={() => setAiBriefing(null)} className="admin-button-secondary w-full mt-8">סגור</button>
              </motion.div>
           </div>
         )}

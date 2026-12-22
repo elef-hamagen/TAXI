@@ -265,7 +265,8 @@ export const CityAutocomplete: React.FC<CityAutocompleteProps> = ({
             type="button"
             onClick={handleGeoLocate}
             title={t('אתר אותי')}
-            className="absolute left-3 top-1/2 -translate-y-1/2 p-2 text-gray-400 hover:text-blue-600 rounded-full hover:bg-blue-50 transition-all"
+            aria-label={t('אתר אותי')}
+            className="absolute left-2 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center p-2 text-slate-600 hover:text-blue-600 rounded-full hover:bg-blue-50 transition-all"
           >
             {geoLoading ? <Loader2 size={16} className="animate-spin" /> : <Navigation size={16} />}
           </button>

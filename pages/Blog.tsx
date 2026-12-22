@@ -39,8 +39,9 @@ export const Blog: React.FC = () => {
         <div className="absolute inset-0 bg-yellow-500/10 blur-3xl opacity-30 rounded-full w-full h-full mix-blend-screen scale-150 transform -translate-y-1/2"></div>
         <div className="max-w-5xl mx-auto relative z-10">
           <button 
+            type="button"
             onClick={() => navigate('/')}
-            className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors mb-8"
+            className="inline-flex min-h-11 items-center gap-2 text-slate-400 hover:text-white transition-colors mb-8"
           >
             <ArrowLeft className="w-5 h-5" />
             <span>{t('חזרה לעמוד הראשי')}</span>

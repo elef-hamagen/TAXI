@@ -318,11 +318,12 @@ a {
 
 .app-shell-passenger,
 .app-shell,
+.app-shell-admin.admin-theme-light,
 .app-shell-driver.driver-theme-light {
   --tp-interactive-icon-bg: rgba(15, 23, 42, 0.08);
 }
 
-.app-shell-admin,
+.app-shell-admin:not(.admin-theme-light),
 .app-shell-driver.relative:not(.driver-theme-light) {
   --tp-interactive-icon-bg: rgba(0, 0, 0, 0.18);
 }
@@ -835,6 +836,13 @@ a {
   outline-offset: 3px;
 }
 
+.driver-theme-toggle--inline {
+  position: static;
+  inset: auto;
+  min-height: 44px;
+  padding: 6px 14px;
+}
+
 .driver-theme-toggle-icon {
   display: grid;
   width: 24px;
@@ -926,6 +934,24 @@ a {
 
 .app-shell-driver.relative:not(.driver-theme-light) .driver-portal-shell :is(.bg-white, .bg-white\/95, .bg-slate-50, .bg-slate-100) {
   background-color: var(--tp-midnight-800) !important;
+}
+
+.app-shell-driver.relative:not(.driver-theme-light) .driver-portal-shell .bg-blue-50 {
+  background-color: rgba(37, 99, 235, 0.16) !important;
+  border-color: rgba(59, 130, 246, 0.35) !important;
+}
+
+.app-shell-driver.relative:not(.driver-theme-light) .driver-portal-shell .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+}
+
+.app-shell-driver.relative:not(.driver-theme-light) .driver-portal-shell :is(.text-blue-700, .text-blue-800) {
+  color: #93c5fd !important;
+}
+
+.app-shell-driver.relative:not(.driver-theme-light) .driver-portal-shell .text-red-700 {
+  color: #fca5a5 !important;
 }
 
 .app-shell-driver.relative:not(.driver-theme-light) .driver-portal-shell :is(.text-slate-900, .text-slate-800, .text-slate-700) {
@@ -2732,7 +2758,7 @@ a {
 
 .app-shell-admin .admin-theme-toggle {
   display: inline-flex;
-  min-height: 42px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -3721,7 +3747,8 @@ a {
     padding-inline: 11px;
   }
 
-  .app-shell-admin .admin-mobile-header .admin-theme-toggle span {
+  .app-shell-admin .admin-mobile-header .admin-theme-toggle span,
+  .app-shell-admin .admin-login .admin-theme-toggle span {
     display: none;
   }
 
@@ -4074,12 +4101,16 @@ a {
 
 .app-shell-driver .driver-complete-shell .driver-read-address {
   display: inline-flex;
-  min-height: 40px;
+  min-height: 44px;
   align-items: center;
   gap: 0.4rem;
   margin-top: 0.5rem;
   color: #1d4ed8;
   font-weight: 800;
+}
+
+.app-shell-driver:not(.driver-theme-light) .driver-complete-shell .driver-read-address {
+  color: #93c5fd;
 }
 
 @keyframes driver-mic-pulse {
@@ -5835,8 +5866,8 @@ body.admin-theme-light {
   outline-offset: 1px;
 }
 
-.app-shell-admin :is(.admin-content, .admin-login) button:not(.admin-confirm-button):not(.admin-danger-button):not(.admin-whatsapp-link):not(.admin-action-sync):not(.admin-action-setup):not(.admin-action-info):not(.admin-action-danger):not(.admin-payment-alert-acknowledge):not(.tp-cta),
-.app-shell-admin :is(button.admin-neutral-button, a.admin-button-primary, a.admin-button-secondary, a.btn-primary, a.btn-secondary, [role="tab"]) {
+:where(.app-shell-admin :is(.admin-content, .admin-login) button:not(.admin-confirm-button):not(.admin-danger-button):not(.admin-whatsapp-link):not(.admin-action-sync):not(.admin-action-setup):not(.admin-action-info):not(.admin-action-danger):not(.admin-payment-alert-acknowledge):not(.tp-cta)),
+:where(.app-shell-admin :is(button.admin-neutral-button, a.admin-button-primary, a.admin-button-secondary, a.btn-primary, a.btn-secondary, [role="tab"])) {
   box-sizing: border-box;
   min-height: 44px;
   border: 1px solid var(--admin-control-border);
@@ -5855,8 +5886,8 @@ body.admin-theme-light {
   transform: none;
 }
 
-.app-shell-admin :is(.admin-content, .admin-login) button:not(.admin-confirm-button):not(.admin-danger-button):not(.admin-whatsapp-link):not(.admin-action-sync):not(.admin-action-setup):not(.admin-action-info):not(.admin-action-danger):not(.admin-payment-alert-acknowledge):not(.tp-cta):hover:not(:disabled),
-.app-shell-admin :is(button.admin-neutral-button, a.admin-button-primary, a.admin-button-secondary, a.btn-primary, a.btn-secondary, [role="tab"]):hover:not(:disabled) {
+:where(.app-shell-admin :is(.admin-content, .admin-login) button:not(.admin-confirm-button):not(.admin-danger-button):not(.admin-whatsapp-link):not(.admin-action-sync):not(.admin-action-setup):not(.admin-action-info):not(.admin-action-danger):not(.admin-payment-alert-acknowledge):not(.tp-cta):hover:not(:disabled)),
+:where(.app-shell-admin :is(button.admin-neutral-button, a.admin-button-primary, a.admin-button-secondary, a.btn-primary, a.btn-secondary, [role="tab"]):hover:not(:disabled)) {
   border-color: var(--admin-control-border);
   background: var(--admin-control-hover);
   color: var(--admin-control-text);
@@ -6010,8 +6041,8 @@ body.admin-theme-light {
   top: 0.75rem;
   inset-inline-end: 0.75rem;
   display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   place-items: center;
   border: 1px solid var(--admin-control-border);
   border-radius: 0.625rem;
@@ -6691,4 +6722,160 @@ body.admin-theme-light {
   :is(.app-shell-passenger, .app-shell, .app-shell-driver, .app-shell-admin) :is(button, a[href]):is(.tp-cta, .tp-action-secondary, .tp-action-quiet) {
     transition-duration: 0.01ms;
   }
+}
+
+/* Legacy button utilities used across Passenger, Driver & Admin screens */
+.btn-premium {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid #d97706;
+  border-radius: var(--tp-radius-lg);
+  padding: 0.75rem 1.25rem;
+  background: #facc15;
+  color: #0f172a;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.btn-premium:hover:not(:disabled) {
+  background: #eab308;
+}
+
+.btn-premium-accent {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid #1d4ed8;
+  border-radius: var(--tp-radius-lg);
+  padding: 0.75rem 1.25rem;
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.btn-premium-accent:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.btn-outline {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid var(--tp-page-border, #cbd5e1);
+  border-radius: var(--tp-radius-lg);
+  padding: 0.625rem 1rem;
+  background: transparent;
+  color: var(--tp-page-text, #0f172a);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: rgba(148, 163, 184, 0.12);
+}
+
+/* Passenger active ride banner */
+.app-shell-passenger .passenger-home-active-ride {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #fde68a;
+  border-radius: var(--tp-radius-lg);
+  background: #fffbeb;
+  color: #0f172a;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.12);
+}
+
+.app-shell-passenger .passenger-home-active-ride-icon {
+  display: inline-flex;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: #0f172a;
+  color: #facc15;
+}
+
+.app-shell-passenger .passenger-home-active-ride-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-shell-passenger .passenger-home-active-ride-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #b45309;
+}
+
+.app-shell-passenger .passenger-home-active-ride-route {
+  font-size: 0.85rem;
+  color: #475569;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell-passenger .passenger-home-active-ride-go {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+/* Driver registration & consent links */
+.app-shell-driver .driver-registration-back {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--tp-page-border);
+  border-radius: var(--tp-radius-md);
+  background: transparent;
+  color: var(--tp-page-text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-shell-driver .driver-consent-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding-inline: 0.25rem;
+  background: transparent;
+  border: none;
+  color: var(--tp-gold-400);
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.app-shell-driver.driver-theme-light .driver-consent-link {
+  color: #1d4ed8;
+}
+
+/* Prevent Admin dashboard tab tooltips from clipping vertically inside horizontal scroll container */
+.app-shell-admin .admin-dashboard-tabs {
+  padding-bottom: 2.75rem;
+  margin-bottom: -2.25rem;
 }

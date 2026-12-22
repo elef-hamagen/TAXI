@@ -797,11 +797,11 @@ const PassengerLanding: React.FC = () => {
                         <h2>{t('איך תרצו להמשיך?')}</h2>
                         <p className="passenger-auth-card-copy">{t('התחברו לחשבון קיים או צרו חשבון חדש בכמה צעדים.')}</p>
                         <div className="passenger-auth-actions">
-                            <button onClick={() => { setAuthMode('login'); setAuthStep('phone'); setError(''); }} className="passenger-primary-button">
+                            <button type="button" onClick={() => { setAuthMode('login'); setAuthStep('phone'); setError(''); }} className="passenger-primary-button">
                                 {t('התחברות לחשבון')}
-                                <ArrowLeft size={18} aria-hidden="true" />
+                                <ArrowLeft size={18} aria-hidden="true" className={direction === 'ltr' ? 'rotate-180' : ''} />
                             </button>
-                            <button onClick={() => { setAuthMode('register'); setAuthStep('phone'); setError(''); }} className="passenger-secondary-button">
+                            <button type="button" onClick={() => { setAuthMode('register'); setAuthStep('phone'); setError(''); }} className="passenger-secondary-button">
                                 <User size={18} aria-hidden="true" />
                                 {t('יצירת חשבון חדש')}
                             </button>
@@ -852,7 +852,7 @@ const PassengerLanding: React.FC = () => {
 
             {(authStep === 'phone' || authStep === 'whatsapp') && (
                 <main className="passenger-login-shell">
-                    <button onClick={() => {
+                    <button type="button" onClick={() => {
                         if (authStep === 'whatsapp') {
                             setAuthSession(null);
                             setAuthStep('phone');

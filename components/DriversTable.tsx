@@ -295,6 +295,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({ drivers, onDownloadR
                                             {/* TASK 5: Approval button for pending/blocked drivers */}
                                              {(d.status === 'pending_approval' || d.status === 'pending' || d.status === 'unverified' || d.status === 'blocked') && (
                                                  <button
+                                                     type="button"
                                                      onClick={() => requestConfirm('approve', d)}
                                                      disabled={actionLoading === d.driverId + '-approve'}
                                                     className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold text-xs transition-colors disabled:opacity-50 shadow-sm"
@@ -304,6 +305,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({ drivers, onDownloadR
                                                 </button>
                                             )}
                                             <button
+                                                type="button"
                                                 onClick={() => requestConfirm('toggle', d)}
                                                 disabled={actionLoading === d.driverId + '-status'}
                                                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 text-xs font-semibold shadow-sm ${d.status === 'blocked' ? 'bg-amber-500 hover:bg-amber-600 text-white' : 'bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 border border-slate-200'}`}
@@ -312,6 +314,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({ drivers, onDownloadR
                                                 <span>{d.status === 'blocked' ? 'שחרר' : 'חסום'}</span>
                                             </button>
                                 <button
+                                    type="button"
                                     onClick={() => requestConfirm('debt', d)}
                                     disabled={actionLoading === d.driverId + '-debt'}
                                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-amber-50 hover:text-amber-800 text-slate-700 border border-slate-200 rounded-lg transition-colors disabled:opacity-50 text-xs font-semibold"
@@ -320,6 +323,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({ drivers, onDownloadR
                                                 אפס חוב
                                             </button>
                                             <button
+                                                type="button"
                                                 onClick={() => onDownloadReport(d.driverId)}
                                                 disabled={isGeneratingReport === d.driverId}
                                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50 text-xs font-semibold shadow-sm"
@@ -362,6 +366,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({ drivers, onDownloadR
                                 </div>
                             </div>
                             <button
+                                type="button"
                                 onClick={() => onDownloadReport(d.driverId)}
                                 disabled={isGeneratingReport === d.driverId}
                                 className="inline-flex items-center gap-2 px-4 py-3 bg-gradient-to-r from-indigo-500 to-indigo-600 text-white rounded-2xl transition-all disabled:opacity-50 shadow-lg shadow-indigo-500/25 hover:shadow-xl font-black"
@@ -391,7 +396,7 @@ export const DriversTable: React.FC<DriversTableProps> = ({ drivers, onDownloadR
                             <p className="text-[9px] text-slate-500 font-black uppercase tracking-widest mb-1">חוב עמלות</p>
                             <div className="flex items-center gap-2">
                                 <p className="text-xl font-bold text-rose-700">₪{d.debt !== undefined ? d.debt.toLocaleString() : Math.round((d.totalRevenue || 0) * 0.15).toLocaleString()}</p>
-                                <button onClick={() => requestConfirm('debt', d)} disabled={actionLoading === d.driverId + '-debt'} className="inline-flex items-center gap-2 px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl disabled:opacity-50 shadow-md shadow-amber-500/25 font-black">
+                                <button type="button" onClick={() => requestConfirm('debt', d)} disabled={actionLoading === d.driverId + '-debt'} className="inline-flex items-center gap-2 px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl disabled:opacity-50 shadow-md shadow-amber-500/25 font-black">
                                     <HandCoins size={14} />
                                     אפס חוב
                                 </button>

@@ -235,7 +235,7 @@ export const PassengerProfile: React.FC = () => {
                     </Link>
                     <h1 className="text-lg font-black tracking-tight text-slate-900">{t('הפרופיל שלי')}</h1>
                     {passenger && (
-                        <button onClick={handleLogout} className="inline-flex items-center gap-2 p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition font-black" title={t('התנתק')}>
+                        <button type="button" onClick={handleLogout} className="inline-flex min-h-11 items-center gap-2 px-3 py-2 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-xl transition font-black" title={t('התנתק')}>
                             <LogOut size={20} />
                             {t('התנתק')}
                         </button>
@@ -487,7 +487,7 @@ export const PassengerProfile: React.FC = () => {
                                     <div className="p-5 border-b border-slate-50 flex items-center justify-between">
                                         <h4 className="font-black text-sm text-slate-800">{t('פרטים אישיים')}</h4>
                                         {!editMode && (
-                                            <button onClick={() => setEditMode(true)} className="flex items-center gap-1.5 text-xs font-black text-amber-700 bg-amber-50 px-3 py-1.5 rounded-xl hover:bg-amber-100 transition-colors">
+                                            <button type="button" onClick={() => setEditMode(true)} className="flex min-h-11 items-center gap-1.5 text-xs font-black text-amber-800 bg-amber-50 px-3 py-1.5 rounded-xl hover:bg-amber-100 transition-colors">
                                                 <Edit3 size={12} /> {t('ערוך')}
                                             </button>
                                         )}
@@ -514,10 +514,10 @@ export const PassengerProfile: React.FC = () => {
                                         </div>
                                         {editMode && (
                                             <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                                                <button onClick={handleSaveProfile} className="w-full sm:flex-1 py-3 bg-amber-400 text-slate-900 rounded-xl font-black text-sm hover:bg-amber-500 transition shadow-md shadow-amber-100">
+                                                <button type="button" onClick={handleSaveProfile} className="w-full sm:flex-1 min-h-11 py-3 bg-amber-400 text-slate-900 rounded-xl font-black text-sm hover:bg-amber-500 transition shadow-md shadow-amber-100">
                                                     {t('שמור שינויים')}
                                                 </button>
-                                                <button onClick={() => setEditMode(false)} className="w-full sm:w-auto px-5 py-3 bg-slate-100 rounded-xl font-bold text-sm text-slate-600 hover:bg-slate-200 transition">
+                                                <button type="button" onClick={() => setEditMode(false)} className="w-full sm:w-auto min-h-11 px-5 py-3 bg-slate-100 rounded-xl font-bold text-sm text-slate-700 hover:bg-slate-200 transition">
                                                     {t('ביטול')}
                                                 </button>
                                             </div>

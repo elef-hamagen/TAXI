@@ -292,7 +292,7 @@ export const OrderStatus: React.FC = () => {
                             #{data.orderId}
                         </div>
 
-                        <Link to="/" className="absolute top-6 left-6 z-[500] w-12 h-12 glass-premium rounded-full flex items-center justify-center text-slate-700 hover:scale-110 active:scale-95 transition-all">
+                        <Link to="/" aria-label={t('חזרה לדף הבית')} className="absolute top-16 left-3 sm:left-6 z-[500] w-12 h-12 bg-white/95 backdrop-blur-md border border-slate-200 shadow-lg rounded-full flex items-center justify-center text-slate-700 hover:scale-110 active:scale-95 transition-all">
                             <Home size={22} />
                         </Link>
                     </div>
@@ -382,6 +382,7 @@ export const OrderStatus: React.FC = () => {
                             {/* Viral Growth Loop: Share Trip */}
                             <div className="passenger-tracking-actions mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3 pb-4">
                                 <button 
+                                    type="button"
                                     onClick={() => {
                                         if (navigator.share) {
                                             navigator.share({
@@ -410,9 +411,10 @@ export const OrderStatus: React.FC = () => {
                             {data.status === 'pending' && (
                                 <div className="mt-2 text-center">
                                     <button
+                                        type="button"
                                         onClick={handleCancelOrder}
                                         disabled={isCancelling}
-                                        className="text-danger font-bold text-xs hover:text-danger/80 px-4 py-2 disabled:opacity-50"
+                                        className="inline-flex min-h-11 items-center text-danger font-bold text-xs hover:text-danger/80 px-4 py-2 disabled:opacity-50"
                                     >
                                         {isCancelling ? t('מבטל...') : t('ביטול הזמנה')}
                                     </button>

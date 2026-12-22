@@ -841,7 +841,7 @@ export const CompleteRide: React.FC = () => {
                                       <p className="font-bold">נוסע: {rideDetails.customerName || rideDetails.customer_name || 'נוסע'}</p>
                                       {(rideDetails.customerPhone || rideDetails.customer_phone) && (
                                           <a
-                                              className="mt-2 inline-flex items-center gap-2 font-bold text-emerald-800 underline"
+                                              className="mt-2 inline-flex min-h-11 items-center gap-2 font-bold text-emerald-800 underline"
                                               href={`tel:${rideDetails.customerPhone || rideDetails.customer_phone}`}
                                               dir="ltr"
                                           >

@@ -26,8 +26,10 @@ export const StationPromoModal: React.FC<StationPromoModalProps> = ({ isOpen, on
 
                 {/* Close Button */}
                 <button
+                    type="button"
                     onClick={onClose}
-                    className="absolute top-6 left-6 p-2 bg-white/5 hover:bg-white/10 text-white/50 hover:text-white rounded-full transition-all z-[110] border border-white/10 shadow-xl"
+                    aria-label="סגור"
+                    className="absolute top-6 left-6 min-h-11 min-w-11 flex items-center justify-center p-2 bg-white/10 hover:bg-white/20 text-white/80 hover:text-white rounded-full transition-all z-[110] border border-white/10 shadow-xl"
                 >
                     <X size={24} />
                 </button>
@@ -77,8 +79,8 @@ export const StationPromoModal: React.FC<StationPromoModalProps> = ({ isOpen, on
 
                     {/* Mobile Tabs Switcher */}
                     <div className="flex md:hidden mb-8 p-1 bg-white/5 rounded-2xl border border-white/10">
-                        <button onClick={() => setActiveTab('info')} className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === 'info' ? 'bg-white/10 text-white shadow-lg' : 'text-gray-500'}`}>למה אנחנו?</button>
-                        <button onClick={() => setActiveTab('pricing')} className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === 'pricing' ? 'bg-white/10 text-white shadow-lg' : 'text-gray-500'}`}>מסלולים</button>
+                        <button type="button" onClick={() => setActiveTab('info')} className={`flex-1 min-h-11 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === 'info' ? 'bg-white/10 text-white shadow-lg' : 'text-gray-400'}`}>למה אנחנו?</button>
+                        <button type="button" onClick={() => setActiveTab('pricing')} className={`flex-1 min-h-11 py-3 rounded-xl text-sm font-bold transition-all ${activeTab === 'pricing' ? 'bg-white/10 text-white shadow-lg' : 'text-gray-400'}`}>מסלולים</button>
                     </div>
 
                     <div className="space-y-1 mb-6">

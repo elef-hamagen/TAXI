@@ -300,6 +300,7 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({
                                         <td className="px-6 py-6">
                                             <div className="flex flex-wrap gap-2.5 justify-end items-center">
                                                 <button
+                                                    type="button"
                                                     onClick={() => onEdit(order.orderId)}
                                                     className="inline-flex items-center gap-1.5 px-3 py-1.5 btn-outline text-slate-700 rounded-lg text-xs font-semibold"
                                                     title="עריכה"
@@ -402,11 +403,12 @@ export const OrdersTable: React.FC<OrdersTableProps> = ({
 
                                 {/* Action HUD */}
                                 <div className="flex gap-2 pt-3 border-t border-slate-100">
-                                    <button onClick={() => onEdit(order.orderId)} className="flex-1 btn-outline py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 transition-all">
+                                    <button type="button" onClick={() => onEdit(order.orderId)} className="flex-1 btn-outline py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 transition-all">
                                         <Pencil size={18} /> ניהול
                                     </button>
                                     {!completed && isPaymentEnabled && !isOrderPaymentExempt(order) && (
                                         <button
+                                            type="button"
                                             onClick={() => setConfirmModalOrder(order)}
                                             className={`flex-1 py-3 rounded-xl font-black text-sm flex items-center justify-center gap-2 transition-all ${waiting ? 'btn-accent' : 'btn-primary'}`}>
                                         

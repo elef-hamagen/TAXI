@@ -65,6 +65,7 @@ export const FAQ: React.FC = () => {
                   className={`border border-slate-200 rounded-2xl overflow-hidden transition-all duration-300 ${isOpen ? 'bg-yellow-50/30 shadow-md ring-2 ring-yellow-400/50' : 'hover:border-slate-300'}`}
                 >
                   <button
+                    type="button"
                     onClick={() => toggleFAQ(index)}
                     className="w-full text-start p-5 flex items-center justify-between focus:outline-none"
                     aria-expanded={isOpen}
@@ -99,6 +100,7 @@ export const FAQ: React.FC = () => {
             {t('אפשר לחזור לעמוד הראשי ולהמשיך להזמנה או להתחבר לחשבון הנוסע.')}
           </p>
           <button 
+            type="button"
             onClick={() => navigate(PASSENGER_ROUTES.order)}
             className="bg-yellow-500 hover:bg-yellow-400 text-slate-900 px-8 py-4 rounded-xl font-bold transition-all hover:scale-105 active:scale-95 shadow-lg shadow-yellow-500/30"
           >

@@ -94,6 +94,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, onLogout, is
 
         {/* Collapse Toggle */}
         <button
+          type="button"
           onClick={() => setIsCollapsed(!isCollapsed)}
           className="admin-icon-button absolute -left-[22px] top-20 min-h-11 min-w-11 bg-midnight-800 border border-white/10 rounded-full flex items-center justify-center text-text-secondary hover:text-text-primary transition-colors"
           aria-label={isCollapsed ? 'הרחבת סרגל הניווט' : 'צמצום סרגל הניווט'}
@@ -149,6 +150,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children, onLogout, is
           {/* Drawer */}
           <aside className="absolute top-0 right-0 w-[86vw] max-w-[320px] h-full admin-sidebar border-l flex flex-col animate-slide-down">
             <button
+              type="button"
               onClick={() => setIsMobileMenuOpen(false)}
               className="absolute top-4 left-4 min-h-11 min-w-11 p-2 text-text-secondary hover:text-text-primary hover:bg-midnight-800 rounded-md transition-colors"
               aria-label="סגירת תפריט"

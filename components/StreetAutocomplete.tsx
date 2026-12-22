@@ -128,7 +128,7 @@ export const StreetAutocomplete: React.FC<StreetAutocompleteProps> = ({
           placeholder="חפש כתובת מלאה או מספר בית..."
           cityContext={cityName}
         />
-        <button type="button" onClick={() => setGoogleMode(false)} className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900">
+        <button type="button" onClick={() => setGoogleMode(false)} className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900">
           <X size={14} /> חזרה לחיפוש רחובות מקומי
         </button>
       </div>
@@ -176,7 +176,7 @@ export const StreetAutocomplete: React.FC<StreetAutocompleteProps> = ({
       {hasCity && !cityCode && <p className="px-1 text-xs text-amber-800">רשימת הרחובות של העיר לא זמינה; ניתן להזין כתובת ידנית או להשתמש בחיפוש Google.</p>}
       {cityCode && <p className="px-1 text-xs text-slate-500">{loading ? 'טוען רחובות לעיר שנבחרה…' : `${streets.length.toLocaleString('he-IL')} רחובות זמינים בחיפוש מקומי.`}</p>}
       {showGoogleFallback && (
-        <button type="button" onClick={() => { setIsOpen(false); setGoogleMode(true); }} className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 hover:text-blue-900">
+        <button type="button" onClick={() => { setIsOpen(false); setGoogleMode(true); }} className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 hover:text-blue-900">
           <Search size={14} /> חפש כתובת מלאה, מספר בית או כתובת חריגה ב־Google
         </button>
       )}

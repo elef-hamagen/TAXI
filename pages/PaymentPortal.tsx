@@ -483,6 +483,7 @@ const paymentInfoRequestRef = useRef<{
                  {/* Phone Copy Button */}
                  <div className="mb-6">
                      <button
+                         type="button"
                          onClick={handleCopyPhone}
                          className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-slate-50 text-slate-900 border border-slate-200 rounded-md hover:bg-slate-100 transition"
                      >
@@ -495,9 +496,9 @@ const paymentInfoRequestRef = useRef<{
                      {/* BIT Card */}
                      <label
                          onClick={() => handlePaymentMethodSelect('bit')}
-                          className={`relative cursor-pointer group rounded-2xl border p-4 text-right ${selectedPaymentMethod === 'bit' ? 'border-amber-300 bg-amber-300/10 ring-2 ring-amber-300/30' : 'border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.08]'} transition-all duration-200`}
+                          className={`relative cursor-pointer group rounded-2xl border p-4 text-right focus-within:ring-2 focus-within:ring-amber-300 ${selectedPaymentMethod === 'bit' ? 'border-amber-300 bg-amber-300/10 ring-2 ring-amber-300/30' : 'border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.08]'} transition-all duration-200`}
                      >
-                         <input type="radio" name="paymentMethod" value="bit" checked={selectedPaymentMethod === 'bit'} onChange={() => setSelectedPaymentMethod('bit')} className="absolute inset-0 w-0 h-0 pointer-events-0" aria-label="BIT" />
+                         <input type="radio" name="paymentMethod" value="bit" checked={selectedPaymentMethod === 'bit'} onChange={() => setSelectedPaymentMethod('bit')} className="absolute inset-0 w-0 h-0 pointer-events-none" aria-label="BIT" />
                          <div className="flex flex-col items-center gap-3">
                              <div className="w-12 h-12 bg-amber-50 rounded-full flex items-center justify-center">
                                  <Smartphone size={24} className="text-amber-500" />
@@ -512,9 +513,9 @@ const paymentInfoRequestRef = useRef<{
                      {/* PayBox Card */}
                      <label
                          onClick={() => handlePaymentMethodSelect('paybox')}
-                          className={`relative cursor-pointer group rounded-2xl border p-4 text-right ${selectedPaymentMethod === 'paybox' ? 'border-amber-300 bg-amber-300/10 ring-2 ring-amber-300/30' : 'border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.08]'} transition-all duration-200`}
+                          className={`relative cursor-pointer group rounded-2xl border p-4 text-right focus-within:ring-2 focus-within:ring-amber-300 ${selectedPaymentMethod === 'paybox' ? 'border-amber-300 bg-amber-300/10 ring-2 ring-amber-300/30' : 'border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.08]'} transition-all duration-200`}
                      >
-                         <input type="radio" name="paymentMethod" value="paybox" checked={selectedPaymentMethod === 'paybox'} onChange={() => setSelectedPaymentMethod('paybox')} className="absolute inset-0 w-0 h-0 pointer-events-0" aria-label="PayBox" />
+                         <input type="radio" name="paymentMethod" value="paybox" checked={selectedPaymentMethod === 'paybox'} onChange={() => setSelectedPaymentMethod('paybox')} className="absolute inset-0 w-0 h-0 pointer-events-none" aria-label="PayBox" />
                          <div className="flex flex-col items-center gap-3">
                              <div className="w-12 h-12 bg-amber-50 rounded-full flex items-center justify-center">
                                  <CreditCard size={24} className="text-amber-500" />
@@ -529,9 +530,9 @@ const paymentInfoRequestRef = useRef<{
                      {/* Credit Card Card */}
                      <label
                          onClick={() => handlePaymentMethodSelect('credit')}
-                          className={`relative cursor-pointer group rounded-2xl border p-4 text-right ${selectedPaymentMethod === 'credit' ? 'border-amber-300 bg-amber-300/10 ring-2 ring-amber-300/30' : 'border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.08]'} transition-all duration-200`}
+                          className={`relative cursor-pointer group rounded-2xl border p-4 text-right focus-within:ring-2 focus-within:ring-amber-300 ${selectedPaymentMethod === 'credit' ? 'border-amber-300 bg-amber-300/10 ring-2 ring-amber-300/30' : 'border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.08]'} transition-all duration-200`}
                      >
-                         <input type="radio" name="paymentMethod" value="credit" checked={selectedPaymentMethod === 'credit'} onChange={() => setSelectedPaymentMethod('credit')} className="absolute inset-0 w-0 h-0 pointer-events-0" aria-label="Credit Card" />
+                         <input type="radio" name="paymentMethod" value="credit" checked={selectedPaymentMethod === 'credit'} onChange={() => setSelectedPaymentMethod('credit')} className="absolute inset-0 w-0 h-0 pointer-events-none" aria-label="Credit Card" />
                          <div className="flex flex-col items-center gap-3">
                              <div className="w-12 h-12 bg-amber-50 rounded-full flex items-center justify-center">
                                  <ExternalLink size={24} className="text-amber-500" />
@@ -563,6 +564,7 @@ const paymentInfoRequestRef = useRef<{
 
                   {/* Action Button */}
                  <button
+                      type="button"
                       disabled={!selectedPaymentMethod || isSubmittingPayment}
                      onClick={async () => {
                          setIsSubmittingPayment(true);
@@ -593,9 +595,9 @@ const paymentInfoRequestRef = useRef<{
                          href={getPaypalLink()}
                          target="_blank"
                          rel="noopener noreferrer"
-                         className="mt-4 block w-full py-2 bg-blue-50 text-blue-600 rounded-xl font-medium hover:bg-blue-600 transition"
+                         className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 py-2.5 bg-blue-50 text-blue-700 rounded-xl font-medium hover:bg-blue-600 hover:text-white transition"
                      >
-                         <CreditCard size={20} className="mr-2" /> שלם באשראי או ב-PayPal
+                         <CreditCard size={20} /> שלם באשראי או ב-PayPal
                      </a>
                  )}
              </div>
