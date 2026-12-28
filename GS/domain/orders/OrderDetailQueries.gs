@@ -101,28 +101,33 @@ function _getOrderDetailQueriesMethods() {
     const canRevealPassengerDetails = paymentApproved && managerApproved;
     const commPct = getCommissionPct(settings);
     const commission = paymentExemption === 'FREE_RIDE'
+        || paymentExemption === 'GLOBAL_PAUSE'
         ? 0
         : Utils.parsePrice(order.commission) > 0
         ? Utils.parsePrice(order.commission)
         : calculateCommissionAmount(order.price, settings);
-    const driverProfit = order.driver_profit !== '' && order.driver_profit !== null && order.driver_profit !== undefined
+    const earnings = getDriverEarningsBreakdown({
+      ...order,
+      commission,
+      payment_completed: paymentStatus,
+      payment_exemption: paymentExemption
+    });
+    const driverProfit = Utils.normalizeStatus(order.status) === OrderStatus.COMPLETED || paymentBypassed
+      ? earnings.driverProfit
+      : order.driver_profit !== '' && order.driver_profit !== null && order.driver_profit !== undefined
         ? Utils.parsePrice(order.driver_profit)
         : Utils.parsePrice(order.price) - commission;
     const driverTotals = Utils.normalizeStatus(order.status) === OrderStatus.COMPLETED
       ? Utils.getLiteData(Schema.Sheets.ORDERS, [
-          'driver_id', 'status', 'price', 'commission', 'driver_profit', 'payment_completed'
+          'driver_id', 'status', 'price', 'commission', 'driver_profit', 'payment_completed', 'payment_exemption'
         ]).filter(item => Utils.compareIds(item.driver_id, driverId) &&
             Utils.normalizeStatus(item.status) === OrderStatus.COMPLETED)
           .reduce((totals, item) => {
-            const gross = Utils.parsePrice(item.price);
-            const fee = Utils.parsePrice(item.commission);
-            const paid = ['true', '1', 'yes'].includes(String(item.payment_completed || '').toLowerCase().trim());
-            const profit = item.driver_profit !== '' && item.driver_profit !== null && item.driver_profit !== undefined
-              ? Utils.parsePrice(item.driver_profit) : gross - fee;
+            const itemEarnings = getDriverEarningsBreakdown(item);
             totals.totalRides += 1;
-            if (paid) totals.totalCommission += fee;
-            totals.grossRevenue += gross;
-            totals.totalRevenue += profit;
+            if (itemEarnings.commissionPaid) totals.totalCommission += itemEarnings.commission;
+            totals.grossRevenue += itemEarnings.grossRevenue;
+            totals.totalRevenue += itemEarnings.driverProfit;
             return totals;
           }, { totalRides: 0, totalCommission: 0, grossRevenue: 0, totalRevenue: 0 })
       : { totalRides: 0, totalCommission: 0, grossRevenue: 0, totalRevenue: 0 };
@@ -136,6 +141,7 @@ function _getOrderDetailQueriesMethods() {
             price: order.price,
             commission: commission,
             driver_profit: driverProfit,
+            commission_paid: earnings.commissionPaid,
             total_rides: driverTotals.totalRides,
             total_revenue: driverTotals.totalRevenue,
             total_commission: driverTotals.totalCommission,

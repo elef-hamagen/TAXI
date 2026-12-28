@@ -1,3 +1,23 @@
+function getDriverEarningsBreakdown(order) {
+  const grossRevenue = Utils.parsePrice(order.price || order.full_price || order.fullPrice);
+  const paymentExemption = String(order.payment_exemption || order.paymentExemption || '').trim().toUpperCase();
+  const paymentBypassed = paymentExemption === 'GLOBAL_PAUSE' || paymentExemption === 'FREE_RIDE';
+  const commission = paymentBypassed ? 0 : Utils.parsePrice(order.commission);
+  const paymentStatus = String(
+    order.payment_completed !== undefined ? order.payment_completed : order.paymentCompleted || ''
+  ).trim().toLowerCase();
+  const commissionPaid = !paymentBypassed &&
+    ['true', '1', 'yes'].includes(paymentStatus) &&
+    commission > 0;
+
+  return {
+    grossRevenue,
+    commission,
+    commissionPaid,
+    driverProfit: commissionPaid ? grossRevenue - commission : grossRevenue
+  };
+}
+
 function _getOrderCompletionMethods() {
   return {
 complete: (payload) => {
@@ -38,20 +58,15 @@ complete: (payload) => {
 
       const getDriverCompletionTotals = (targetDriverId) => {
           const completed = Utils.getLiteData(Schema.Sheets.ORDERS, [
-              'driver_id', 'status', 'price', 'commission', 'driver_profit', 'payment_completed'
+              'driver_id', 'status', 'price', 'commission', 'driver_profit', 'payment_completed', 'payment_exemption'
           ]).filter(item => Utils.compareIds(item.driver_id, targetDriverId) &&
               Utils.normalizeStatus(item.status) === OrderStatus.COMPLETED);
           return completed.reduce((totals, item) => {
-              const gross = Utils.parsePrice(item.price);
-              const commissionValue = Utils.parsePrice(item.commission);
-              const paid = ['true', '1', 'yes'].includes(String(item.payment_completed || '').toLowerCase().trim());
-              const profit = item.driver_profit !== '' && item.driver_profit !== null && item.driver_profit !== undefined
-                  ? Utils.parsePrice(item.driver_profit)
-                  : gross - commissionValue;
+              const earnings = getDriverEarningsBreakdown(item);
               totals.totalRides += 1;
-              totals.grossRevenue += gross;
-              if (paid) totals.totalCommission += commissionValue;
-              totals.totalRevenue += profit;
+              totals.grossRevenue += earnings.grossRevenue;
+              if (earnings.commissionPaid) totals.totalCommission += earnings.commission;
+              totals.totalRevenue += earnings.driverProfit;
               return totals;
           }, { totalRides: 0, grossRevenue: 0, totalCommission: 0, totalRevenue: 0 });
       };
@@ -72,10 +87,19 @@ complete: (payload) => {
           if (!retryAuthorized) return Utils.error('Unauthorized: driver identity could not be verified.', 403);
 
           const fullPrice = parseFloat(order.price) || 0;
-          const commission = order.commission !== '' && order.commission !== null && order.commission !== undefined
+          const paymentExemption = String(order.payment_exemption || order.paymentexemption || '').trim().toUpperCase();
+          const savedCommission = order.commission !== '' && order.commission !== null && order.commission !== undefined
               ? Utils.parsePrice(order.commission) : fullPrice * (commPct / 100);
-          const driverProfit = order.driver_profit !== '' && order.driver_profit !== null && order.driver_profit !== undefined
-              ? Utils.parsePrice(order.driver_profit) : fullPrice - commission;
+          const paymentStatus = String(order.payment_completed || order.paymentcompleted || '').trim().toLowerCase();
+          const earnings = getDriverEarningsBreakdown({
+              ...order,
+              price: fullPrice,
+              commission: savedCommission,
+              payment_completed: paymentStatus,
+              payment_exemption: paymentExemption
+          });
+          const commission = earnings.commission;
+          const driverProfit = earnings.driverProfit;
           const totals = getDriverCompletionTotals(order.driver_id || order.driverid);
           return Utils.json({
               ok: true,
@@ -84,6 +108,9 @@ complete: (payload) => {
                   orderId,
                   fullPrice,
                   commission,
+                  commissionPaid: earnings.commissionPaid,
+                  paymentBypassed: paymentExemption === 'GLOBAL_PAUSE' || paymentExemption === 'FREE_RIDE',
+                  paymentCompleted: ['true', '1', 'yes'].includes(paymentStatus),
                   driverProfit,
                   totalRides: totals.totalRides,
                   totalRevenue: totals.totalRevenue,
@@ -208,8 +235,16 @@ complete: (payload) => {
           return Utils.error('אחוז עמלת תחנה לא תקין במערכת');
       }
 
-      const commission = paymentExemption === 'FREE_RIDE' ? 0 : fullPrice * (commPct / 100);
-      const driverProfit = fullPrice - commission;
+      const earnings = getDriverEarningsBreakdown({
+          ...order,
+          price: fullPrice,
+          commission: paymentBypassed ? 0 : fullPrice * (commPct / 100),
+          payment_completed: paymentCompleted,
+          payment_exemption: paymentExemption
+      });
+      const commission = earnings.commission;
+      const driverProfit = earnings.driverProfit;
+      const commissionPaid = earnings.commissionPaid;
 
       if (driverProfit < 0) {
           return Utils.error('חישוב רווח נהג שגוי - מחיר נמוך מדי');
@@ -322,6 +357,8 @@ complete: (payload) => {
               driver_id: order.driver_id,
               driver_name: order.driver_name,
               commission: commission,
+              commission_paid: commissionPaid,
+              payment_bypassed: paymentBypassed,
               driver_profit: driverProfit,
               total_rides: driverTotalRides,
               total_revenue: driverTotalRevenue,
@@ -357,6 +394,9 @@ complete: (payload) => {
                 orderId,
                 fullPrice,
                 commission,
+                commissionPaid,
+                paymentBypassed,
+                paymentCompleted: paymentCompleted === 'true' || paymentCompleted === '1' || paymentCompleted === 'yes',
                 driverProfit,
                 totalRides: driverTotalRides,
                 totalRevenue: driverTotalRevenue,

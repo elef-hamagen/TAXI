@@ -71,15 +71,32 @@ const getGreeting = () => {
     return 'לילה טוב ומשמרת בטוחה!';
 };
 
-const getCompletionFinance = (data: any) => ({
-    fullPrice: Number(data?.fullPrice ?? data?.price ?? 0),
-    commission: Number(data?.commission ?? 0),
-    driverProfit: Number(data?.driverProfit ?? data?.driver_profit ?? (Number(data?.price || data?.fullPrice || 0) - Number(data?.commission || 0))),
-    totalRides: Number(data?.totalRides ?? data?.total_rides ?? 0),
-    totalRevenue: Number(data?.totalRevenue ?? data?.total_revenue ?? data?.totalEarnings ?? 0),
-    totalCommission: Number(data?.totalCommission ?? data?.total_commission ?? 0),
-    grossRevenue: Number(data?.grossRevenue ?? data?.gross_revenue ?? 0),
-});
+const getCompletionFinance = (data: any) => {
+    const fullPrice = Number(data?.fullPrice ?? data?.price ?? 0);
+    const reportedCommission = Number(data?.commission ?? 0);
+    const paymentExemption = String(data?.paymentExemption ?? data?.payment_exemption ?? '').trim().toUpperCase();
+    const paymentBypassed = isApprovalConfirmed(data?.paymentBypassed ?? data?.payment_bypassed) ||
+        ['GLOBAL_PAUSE', 'FREE_RIDE'].includes(paymentExemption);
+    const reportedCommissionPaid = data?.commissionPaid ?? data?.commission_paid;
+    const commissionPaid = !paymentBypassed && (
+        reportedCommissionPaid !== undefined
+            ? isApprovalConfirmed(reportedCommissionPaid)
+            : isApprovalConfirmed(data?.paymentCompleted ?? data?.payment_completed) && reportedCommission > 0
+    );
+    const commission = paymentBypassed ? 0 : reportedCommission;
+
+    return {
+        fullPrice,
+        commission,
+        commissionPaid,
+        paymentBypassed,
+        driverProfit: commissionPaid ? fullPrice - commission : fullPrice,
+        totalRides: Number(data?.totalRides ?? data?.total_rides ?? 0),
+        totalRevenue: Number(data?.totalRevenue ?? data?.total_revenue ?? data?.totalEarnings ?? 0),
+        totalCommission: Number(data?.totalCommission ?? data?.total_commission ?? 0),
+        grossRevenue: Number(data?.grossRevenue ?? data?.gross_revenue ?? 0),
+    };
+};
 
 const normalizeRideStatus = (status: unknown) => {
     const normalized = String(status || '').trim().toLowerCase();
@@ -603,7 +620,7 @@ export const CompleteRide: React.FC = () => {
                     if (normalizeRideStatus(updatedOrder.status) === 'completed') {
                         setStatus('success');
                         setCompletionData(updatedOrder);
-                        setFinanceData(updatedOrder);
+                        setFinanceData(getCompletionFinance(updatedOrder));
                     } else if (updatedOrder.paymentCompleted || normalizeRideStatus(updatedOrder.status) === 'paid') {
                         setOrderStatus('paid');
                         setStatus('confirming');
@@ -652,9 +669,7 @@ export const CompleteRide: React.FC = () => {
                     if (latestStatus === 'completed') {
                         setCompletionData(latest);
                         setFinanceData({
-                            fullPrice: latest.price,
-                            commission: latest.commission,
-                            driverProfit: latest.driverProfit ?? (Number(latest.price || 0) - Number(latest.commission || 0)),
+                            ...getCompletionFinance(latest),
                             totalRides: latest.totalRides ?? completionData?.totalRides,
                             totalRevenue: latest.totalRevenue ?? completionData?.totalRevenue
                         });

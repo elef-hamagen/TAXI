@@ -1,6 +1,6 @@
 # TAXIPRO — Project Map
 
-**Last verified from source:** 2026-10-28  
+**Last verified from source:** 2026-12-28
 **Repository branch at verification:** `main`  
 **Purpose:** Current implementation map. This document describes the code and deployment configuration, not historical design proposals.
 
@@ -140,21 +140,22 @@ Admin sessions are validated against GAS; the app starts a scoped Firebase sessi
 ```text
 Landing
   -> choose login or register
-  -> enter phone (and name for registration)
-  -> Bridge creates short-lived WhatsApp login session
-  -> passenger sends the prefilled WhatsApp message
-  -> Baileys inbound listener validates sender/token and marks session verified
-  -> browser polls session status and claims verified session
-  -> GAS confirms the verified identity and issues the application token
+  -> Firebase Auth: email/password or Google
+  -> client sends Firebase idToken to passengerFirebaseAuth in GAS
+  -> GAS validates the identity and links/creates the Customers row
+  -> Google account without a saved phone completes contact details
+  -> GAS issues the passenger application token
+  -> protected route checks the token with verifyPassengerToken
   -> protected order screen
   -> route/address selection -> pickup time -> passenger/trip/payment details
-  -> price calculation -> order submission
-  -> GAS validates, rate-limits/idempotency-checks, writes Sheets order
+  -> calculatePrice returns the quote -> createOrder sends the booking
+  -> GAS validates and recalculates the passenger fare before writing
+  -> Google Sheets order is written
   -> post-create notifications are dispatched/queued outside the order lock
   -> success screen polls status; passenger can open tracking/history
 ```
 
-The passenger order form has three existing steps: route (`pickupAddress`, `pickupExactAddress`, destination equivalents), date/time, then passenger/trip/payment details. Price, distance, duration and optional driver incentive are shown from existing calculation/form state. These are form fields and values already defined in `pages/CustomerOrder.tsx` and `types.ts`; this map does not propose new fields.
+Passenger authentication does not use the WhatsApp Bridge or OTP; Firebase Auth and the GAS session are the identity boundary. The passenger order form has three existing steps: route (`pickupAddress`, `pickupExactAddress`, destination equivalents), date/time, then passenger/trip/payment details. Price, distance, duration and optional driver incentive are shown from existing calculation/form state. These are form fields and values already defined in `pages/CustomerOrder.tsx` and `types.ts`; this map does not propose new fields.
 
 ### 4.2 Driver identity, dispatch and ride
 
@@ -170,12 +171,17 @@ Driver login / new registration / invitation link
   -> driver accepts a ride or opens an invitation and confirms identity/terms
   -> GAS locks/validates the order claim and writes driver assignment
   -> driver portal and ride screen reflect assignment/status
-  -> driver reports payment / waits for station approval when configured
+  -> GAS applies a saved payment exemption or requires a commission payment
+  -> when payment is required, driver reports it and waits for station approval
   -> driver marks arrival -> starts trip -> completes
+  -> GAS computes earnings from actual payment + payment exemption
+  -> paid commission: show net fare; no commission collected: show full fare
   -> GAS updates order/projections and completion notifications/rating workflow
 ```
 
 The portal polls available rides and assigned ride data through GAS. GPS and online/offline state are surfaced by the driver UI and sent through driver API actions. Invitation details and assigned-order actions are separate access paths; an invitation token is used for the pre-assignment details path.
+
+`commission_paid` is a separate financial flag from `payment_completed`/`payment_bypassed`. The latter may allow the ride flow to proceed without a real payment; it must not cause a commission deduction or a payment receipt in the driver summary.
 
 ### 4.3 Admin operations
 
@@ -262,13 +268,15 @@ GAS domain operation
 
 Firebase write/read failures are handled through the repository's existing sync/queue paths; they should not be assumed to replace a successful Sheets operation. Notification jobs can use the existing asynchronous queue/retry path.
 
+For completed driver rides, GAS returns `commission_paid` together with payment/waiver fields and calculated `driver_profit`. Clients normalize the fields to camelCase. Sheets/GAS remain the authority; realtime projections and cached `driver_profit` values are not a substitute for the actual paid/exemption state.
+
 `GS/operations/SystemMonitor.gs` records pilot measurements in Firebase at `system/pilot_metrics`, every 15 minutes. It stores service availability and response-time samples for Bridge, Sheets and Firebase, GAS heartbeat coverage, notification queue depth, and daily notification failure counters. Samples contain aggregate operational values only, not order IDs, phone numbers, message text, or free-form errors. A daily cleanup removes data outside the 30-day retention window. The admin-only history endpoint aggregates those samples for the **Notification queues** dashboard tab; RTDB rules restrict the path to authenticated admins. Service availability is based on successfully stored samples; heartbeat coverage makes collection gaps visible rather than attributing them to a particular service.
 
 ### Render Bridge and WhatsApp
 
 `render.yaml` sets `rootDir: bridge`, starts `node multi-bot.js`, uses `/health` for liveness, and configures CORS origins and environment variables. `bridge/package.json` identifies the Baileys-based Bridge and its tests.
 
-The Bridge owns dispatcher, driver and passenger WhatsApp sessions; persists Baileys auth via MongoDB when configured, with the local session-storage path as a fallback; accepts protected `/new-order` and `/send-message` requests; validates and queues messages; and sends through the role session. `/whatsapp-auth/start`, `/status`, and `/claim` provide the inbound-auth session lifecycle. Incoming Baileys messages are handled by the `messages.upsert` listener and forwarded through the verification flow. `/health` reports liveness/session queue depths; `/ready` reports readiness separately.
+The Bridge owns dispatcher, driver and passenger WhatsApp sessions for messaging; passenger web authentication is handled separately by Firebase Auth and GAS, not the Bridge. It persists Baileys auth via MongoDB when configured, with the local session-storage path as a fallback; accepts protected `/new-order` and `/send-message` requests; validates and queues messages; and sends through the role session. `/whatsapp-auth/start`, `/status`, and `/claim` provide the inbound-auth session lifecycle. Incoming Baileys messages are handled by the `messages.upsert` listener and forwarded through the verification flow. `/health` reports liveness/session queue depths; `/ready` reports readiness separately.
 
 `messageType: url_button` support is a gated outbound-message variant for the rating link. The Render variable `ENABLE_RATING_URL_BUTTON` currently enables the feature; other legacy text messages retain the normal send path.
 
@@ -317,9 +325,10 @@ The presets and tokens describe available conventions; individual pages still co
 
 - Shared design tokens are in `index.css`: dark midnight/navy surfaces, slate text, gold/amber accent, semantic success/warning/danger/info, and a light surface palette.
 - Spacing uses a 4px base scale; radii range from 6px to pill/full; standard animation durations are 120/200/300ms.
-- Passenger uses a light theme and language/direction provider. Driver and admin support theme toggles.
+- Passenger uses a light theme and language/direction provider. Driver (dark default) and admin (light default) support persistent theme toggles.
 - Responsive breakpoints are 640, 768, 1024, 1280 and 1536px in the design tokens; Tailwind utilities are also used.
 - `index.css` includes focus-visible styling and reduced-motion behavior for passenger UI; driver/admin have their role-specific styles in the same shared stylesheet.
+- Design checks for the three sites include narrow mobile widths of 320–390px, clear 44px-or-larger primary touch targets, safe-area-aware fixed navigation, no unintended overlap/horizontal page overflow, and readable contrast in every supported theme. The driver’s completion card distinguishes an actual commission payment from a no-charge ride.
 
 ## 9. Build, deployment and validation
 

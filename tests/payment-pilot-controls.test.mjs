@@ -101,6 +101,50 @@ test('payment bypass honors the global pause without consuming promo rides and r
   assert.equal(resolveExemption({ PAYMENT_REQUESTS_ENABLED: 'TRUE' }, { free_rides_granted: 1 }, [], 'DRV-1'), 'FREE_RIDE');
 });
 
+test('driver earnings deduct commission only when an eligible commission was actually paid', async () => {
+  const source = await read('GS/domain/orders/OrderCompletion.gs');
+  const context = vm.createContext({
+    Utils: {
+      parsePrice: value => Number(String(value || '').replace(/[₪,]/g, '')) || 0
+    }
+  });
+  const getEarnings = vm.runInContext(`${source}\ngetDriverEarningsBreakdown`, context);
+
+  assert.deepEqual(JSON.parse(JSON.stringify(getEarnings({
+    price: 100,
+    commission: 10,
+    driver_profit: 90,
+    payment_completed: false,
+    payment_exemption: 'GLOBAL_PAUSE'
+  }))), {
+    grossRevenue: 100,
+    commission: 0,
+    commissionPaid: false,
+    driverProfit: 100
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(getEarnings({
+    price: 100,
+    commission: 10,
+    driver_profit: 100,
+    payment_completed: 'TRUE'
+  }))), {
+    grossRevenue: 100,
+    commission: 10,
+    commissionPaid: true,
+    driverProfit: 90
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(getEarnings({
+    price: 100,
+    commission: 10,
+    payment_completed: false
+  }))), {
+    grossRevenue: 100,
+    commission: 10,
+    commissionPaid: false,
+    driverProfit: 100
+  });
+});
+
 test('server issues the initial per-driver quota once and consumes it only on completed free rides', async () => {
   const [registration, completion, assignment] = await Promise.all([
     read('GS/domain/drivers/DriverRegistration.gs'),
@@ -112,7 +156,7 @@ test('server issues the initial per-driver quota once and consumes it only on co
   assert.match(registration, /setVal\('free_rides_remaining', freeRides\)/);
   assert.match(assignment, /paymentRequestsEnabled[\s\S]*GLOBAL_PAUSE/);
   assert.match(completion, /!paymentBypassed && paymentCompleted !== 'true'/);
-  assert.match(completion, /paymentExemption === 'FREE_RIDE' \? 0/);
+  assert.match(completion, /commission: paymentBypassed \? 0 : fullPrice \* \(commPct \/ 100\)/);
   assert.match(completion, /paymentExemption === 'FREE_RIDE'[\s\S]*completedFreeRides/);
 });
 
@@ -133,4 +177,17 @@ test('payment exemptions unlock ride details without recording a real payment', 
   assert.match(acceptPage, /navigate\(`\/ride\//);
   assert.match(paymentPage, /if \(res\.data\.paymentBypassed\)/);
   assert.match(paymentPage, /navigate\(`\/ride\//);
+});
+
+test('driver completion summary distinguishes paid commission from a bypassed commission', async () => {
+  const [completionPage, invoiceCard] = await Promise.all([
+    read('pages/CompleteRide.tsx'),
+    read('components/complete-ride/InvoiceCard.tsx')
+  ]);
+
+  assert.match(completionPage, /reportedCommissionPaid = data\?\.commissionPaid \?\? data\?\.commission_paid/);
+  assert.match(completionPage, /driverProfit: commissionPaid \? fullPrice - commission : fullPrice/);
+  assert.match(invoiceCard, /commissionPaid \? 'התשלום נקלט' : 'הנסיעה הושלמה'/);
+  assert.match(invoiceCard, /commissionPaid \? `−\$\{money\(financeData\?\.commission\)\}` : 'לא נגבתה'/);
+  assert.match(invoiceCard, /מלוא מחיר הנסיעה, ללא ניכוי עמלה/);
 });

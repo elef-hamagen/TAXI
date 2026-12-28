@@ -111,13 +111,16 @@ test('admin pending driver UI uses camelCase keys returned by the shared API nor
 });
 
 test('getOrderDetails exposes exact passenger data after recorded payment or a payment exemption', async () => {
-  const source = await read('GS/domain/orders/OrderDetailQueries.gs');
-  const buildDetails = (paymentCompleted, paymentExemption = '') => {
+  const [config, source] = await Promise.all([
+    read('GS/domain/orders/OrderCompletion.gs'),
+    read('GS/domain/orders/OrderDetailQueries.gs')
+  ]);
+  const buildDetails = (paymentCompleted, paymentExemption = '', status = 'assigned') => {
     const driver = { driver_id: '42', phone: '0501234567', status: 'active' };
     const order = {
       order_id: 'TAXI-42',
       driver_id: '42',
-      status: 'assigned',
+      status,
       price: 100,
       commission: 10,
       driver_profit: 90,
@@ -144,7 +147,7 @@ test('getOrderDetails exposes exact passenger data after recorded payment or a p
         normalizePhone: value => String(value || '').replace(/\D/g, ''),
         checkAuth: (_token, role) => role === 'driver',
         getDataMap: () => new Map([['42', driver]]),
-        getLiteData: () => [],
+        getLiteData: () => status === 'completed' ? [order] : [],
         normalizeStatus: value => String(value || '').toLowerCase(),
         parsePrice: value => Number(String(value || '').replace(/[₪,]/g, '')) || 0,
         error: (message, status) => ({ ok: false, error: message, status }),
@@ -152,7 +155,7 @@ test('getOrderDetails exposes exact passenger data after recorded payment or a p
       }
     });
     const getOrderDetails = vm.runInContext(
-      `${source}\n_getOrderDetailQueriesMethods().getOrderDetails`,
+      `${config}\n${source}\n_getOrderDetailQueriesMethods().getOrderDetails`,
       context
     );
     return JSON.parse(JSON.stringify(getOrderDetails({
@@ -178,11 +181,53 @@ test('getOrderDetails exposes exact passenger data after recorded payment or a p
   assert.equal(freeRide.payment_approved, true);
   assert.equal(freeRide.payment_bypassed, true);
   assert.equal(freeRide.commission, 0);
+  assert.equal(freeRide.driver_profit, 100);
   assert.equal(freeRide.destination_exact_address, 'כתובת יעד מדויקת');
+
+  const pausedRideBeforeCompletion = buildDetails('FALSE', 'GLOBAL_PAUSE').data;
+  assert.equal(pausedRideBeforeCompletion.commission, 0);
+  assert.equal(pausedRideBeforeCompletion.driver_profit, 100);
+
+  const pausedRide = buildDetails('FALSE', 'GLOBAL_PAUSE', 'completed').data;
+  assert.equal(pausedRide.commission, 0);
+  assert.equal(pausedRide.commission_paid, false);
+  assert.equal(pausedRide.driver_profit, 100);
+  assert.equal(pausedRide.total_revenue, 100);
+  assert.equal(pausedRide.total_commission, 0);
+
+  const paidRide = buildDetails('TRUE', '', 'completed').data;
+  assert.equal(paidRide.commission, 10);
+  assert.equal(paidRide.commission_paid, true);
+  assert.equal(paidRide.driver_profit, 90);
+  assert.equal(paidRide.total_revenue, 90);
+  assert.equal(paidRide.total_commission, 10);
 });
 
 test('driver portal returns only the profile fields it needs, not the full driver record', async () => {
-  const source = await read('GS/domain/drivers/DriverPortal.gs');
+  const [config, source] = await Promise.all([
+    read('GS/domain/orders/OrderCompletion.gs'),
+    read('GS/domain/drivers/DriverPortal.gs')
+  ]);
+  const rides = [
+    {
+      driver_id: '42',
+      status: 'completed',
+      price: 100,
+      commission: 10,
+      driver_profit: 90,
+      payment_completed: 'FALSE',
+      payment_exemption: 'GLOBAL_PAUSE'
+    },
+    {
+      driver_id: '42',
+      status: 'completed',
+      price: 100,
+      commission: 10,
+      driver_profit: 90,
+      payment_completed: 'TRUE',
+      payment_exemption: ''
+    }
+  ];
   const driver = {
     driver_id: '42',
     driver_name: 'נהג לדוגמה',
@@ -201,7 +246,7 @@ test('driver portal returns only the profile fields it needs, not the full drive
     Utils: {
       checkAuth: () => true,
       getDataMap: () => new Map([['42', driver]]),
-      getLiteData: () => [],
+      getLiteData: () => rides,
       compareIds: (left, right) => String(left) === String(right),
       normalizeStatus: value => String(value || '').toLowerCase(),
       parsePrice: value => Number(value) || 0,
@@ -211,7 +256,7 @@ test('driver portal returns only the profile fields it needs, not the full drive
     }
   });
   const getPortalData = vm.runInContext(
-    `${source}\n_getDriverPortalMembers().getPortalData`,
+    `${config}\n${source}\n_getDriverPortalMembers().getPortalData`,
     context
   );
   const response = JSON.parse(JSON.stringify(getPortalData('drv_42_session', {})));
@@ -220,6 +265,9 @@ test('driver portal returns only the profile fields it needs, not the full drive
   assert.equal(response.data.driver.driver_id, '42');
   assert.equal(response.data.driver.average_rating, 4.8);
   assert.equal(Object.hasOwn(response.data.driver, 'session_secret'), false);
+  assert.equal(response.data.stats.grossRevenue, 200);
+  assert.equal(response.data.stats.totalEarnings, 190);
+  assert.equal(response.data.stats.totalCommission, 10);
 });
 
 test('PayPal return reports payment and returns to server-authoritative ride status', async () => {

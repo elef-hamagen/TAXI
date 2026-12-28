@@ -12,6 +12,7 @@ interface InvoiceCardProps {
 const money = (value: unknown) => `₪${Number(value || 0).toLocaleString('he-IL')}`;
 
 export const InvoiceCard: React.FC<InvoiceCardProps> = ({ orderId, paymentMethod, financeData, onClose, onProfile }) => {
+    const commissionPaid = financeData?.commissionPaid === true;
     const methodLabel = paymentMethod === 'bit'
         ? 'BIT / PayBox'
         : paymentMethod === 'paypal'
@@ -30,9 +31,17 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({ orderId, paymentMethod
                             <Sparkles className="absolute -right-2 -top-2 text-amber-300" size={21} />
                         </div>
                         <div>
-                            <p className="mb-1 text-xs font-black uppercase tracking-[0.18em] text-emerald-300">התשלום נקלט</p>
-                            <h2 className="text-3xl font-black tracking-tight sm:text-4xl">הכול מסודר.</h2>
-                            <p className="mt-2 max-w-sm text-sm font-medium leading-6 text-white/75">הנסיעה נסגרה בהצלחה והעמלה עודכנה במערכת.</p>
+                            <p className="mb-1 text-xs font-black uppercase tracking-[0.18em] text-emerald-300">
+                                {commissionPaid ? 'התשלום נקלט' : 'הנסיעה הושלמה'}
+                            </p>
+                            <h2 className="text-3xl font-black tracking-tight sm:text-4xl">
+                                {commissionPaid ? 'הכול מסודר.' : 'מלוא הסכום שלך.'}
+                            </h2>
+                            <p className="mt-2 max-w-sm text-sm font-medium leading-6 text-white/75">
+                                {commissionPaid
+                                    ? 'הנסיעה נסגרה בהצלחה והעמלה עודכנה במערכת.'
+                                    : 'לא נגבתה עמלת תחנה בנסיעה זו, ולכן ההכנסה שלך היא מחיר הנסיעה המלא.'}
+                            </p>
                         </div>
                     </div>
                     <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3 sm:text-left">
@@ -42,17 +51,21 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({ orderId, paymentMethod
                 </div>
 
                 <div className="relative z-10 mt-8 grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-2xl bg-white p-4 text-slate-950 sm:col-span-2 sm:p-5">
+                    <div className={`rounded-2xl bg-white p-4 text-slate-950 ${commissionPaid ? 'sm:col-span-2' : 'sm:col-span-3'} sm:p-5`}>
                         <p className="text-xs font-black uppercase tracking-[0.14em] text-slate-500">הרווח שלך מהנסיעה</p>
                         <p className="mt-1 text-4xl font-black tracking-tight sm:text-5xl">{money(financeData?.driverProfit)}</p>
-                        <p className="mt-2 text-xs font-bold text-emerald-700">הסכום נטו לאחר עמלת התחנה</p>
+                        <p className="mt-2 text-xs font-bold text-emerald-700">
+                            {commissionPaid ? 'הסכום נטו לאחר עמלת התחנה' : 'מלוא מחיר הנסיעה, ללא ניכוי עמלה'}
+                        </p>
                     </div>
-                    <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 sm:p-5">
-                        <p className="text-xs font-black text-slate-400">אמצעי תשלום</p>
-                        <div className="mt-3 flex items-center gap-2 text-sm font-black text-white">
-                            <Smartphone size={18} className="text-amber-300" /> {methodLabel}
+                    {commissionPaid && (
+                        <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 sm:p-5">
+                            <p className="text-xs font-black text-slate-400">אמצעי תשלום</p>
+                            <div className="mt-3 flex items-center gap-2 text-sm font-black text-white">
+                                <Smartphone size={18} className="text-amber-300" /> {methodLabel}
+                            </div>
                         </div>
-                    </div>
+                    )}
                 </div>
             </div>
 
@@ -64,7 +77,9 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({ orderId, paymentMethod
                     </div>
                     <div className="border-r border-slate-100 p-5 sm:p-7">
                         <p className="text-xs font-bold text-slate-500">עמלת תחנה</p>
-                        <p className="mt-2 text-xl font-black text-rose-600 sm:text-2xl">−{money(financeData?.commission)}</p>
+                        <p className={`mt-2 text-xl font-black sm:text-2xl ${commissionPaid ? 'text-rose-600' : 'text-emerald-700'}`}>
+                            {commissionPaid ? `−${money(financeData?.commission)}` : 'לא נגבתה'}
+                        </p>
                     </div>
                 </div>
 
@@ -85,7 +100,11 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({ orderId, paymentMethod
 
                     <div className="mt-5 flex gap-3 rounded-2xl border border-slate-100 bg-white p-4 text-xs leading-5 text-slate-500">
                         <Info size={17} className="mt-0.5 shrink-0 text-slate-500" />
-                        <p>הקבלה הדיגיטלית נשמרה במערכת. הנסיעה נרשמה כחלק מסיכום ההכנסות של {new Date().getFullYear()}.</p>
+                        <p>
+                            {commissionPaid
+                                ? `הקבלה הדיגיטלית נשמרה במערכת. הנסיעה נרשמה כחלק מסיכום ההכנסות של ${new Date().getFullYear()}.`
+                                : 'לא בוצע חיוב עמלה עבור נסיעה זו. מלוא מחיר הנסיעה נכלל בסיכום ההכנסות שלך.'}
+                        </p>
                     </div>
                 </div>
 
