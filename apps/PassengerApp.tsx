@@ -938,7 +938,7 @@ const PassengerLanding: React.FC = () => {
                                                     type="button"
                                                     onClick={handleForgotPassword}
                                                     disabled={isResettingPassword || isLoading}
-                                                    className="min-h-8 px-1 text-xs font-bold text-amber-800 hover:underline disabled:opacity-50"
+                                                    className="min-h-11 px-2 text-sm font-bold text-amber-800 hover:underline disabled:opacity-50"
                                                 >
                                                     {isResettingPassword ? t('שולח...') : t('שכחתי סיסמה')}
                                                 </button>

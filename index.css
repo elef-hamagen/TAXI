@@ -2439,6 +2439,10 @@ a {
   caret-color: #172033;
 }
 
+.app-shell-driver .driver-registration-advanced:not([open]) > :not(summary) {
+  display: none;
+}
+
 .app-shell-driver .driver-registration-shell select option {
   background: #ffffff;
   color: #172033;
@@ -4582,8 +4586,12 @@ a {
 }
 
 .app-shell-passenger .passenger-auth-footer-links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding-inline: 2px;
   color: #475569;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;

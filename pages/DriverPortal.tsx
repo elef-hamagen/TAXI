@@ -563,7 +563,7 @@ export const DriverPortal: React.FC<DriverPortalProps> = ({ onLogout }) => {
           <button
             onClick={() => setActiveTab('profile')}
             title="פרופיל"
-            className="w-10 h-10 rounded-xl bg-primary-600/20 text-primary-400 flex items-center justify-center border border-primary-500/20 shadow-lg shadow-primary-900/40 hover:bg-primary-600/30 transition-all active:scale-90"
+            className="h-11 w-11 min-w-11 rounded-xl bg-primary-600/20 text-primary-400 flex items-center justify-center border border-primary-500/20 shadow-lg shadow-primary-900/40 hover:bg-primary-600/30 transition-all active:scale-90"
           >
             <Menu size={22} />
           </button>

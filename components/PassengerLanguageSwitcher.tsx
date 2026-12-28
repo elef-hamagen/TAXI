@@ -7,7 +7,7 @@ export const PassengerLanguageSwitcher: React.FC = () => {
     const languageLabel = t('שפת הממשק');
 
     return (
-        <label className="passenger-language-switcher fixed z-[1100] top-[max(0.75rem,env(safe-area-inset-top))] right-3 inline-flex h-10 items-center gap-2 rounded-xl border border-slate-300 bg-white/95 px-3 text-sm font-bold text-slate-900 shadow-lg backdrop-blur-md focus-within:ring-2 focus-within:ring-amber-500">
+        <label className="passenger-language-switcher fixed z-[1100] top-[max(0.75rem,env(safe-area-inset-top))] right-3 inline-flex h-11 items-center gap-2 rounded-xl border border-slate-300 bg-white/95 px-3 text-sm font-bold text-slate-900 shadow-lg backdrop-blur-md focus-within:ring-2 focus-within:ring-amber-500">
             <Languages size={17} aria-hidden="true" />
             <span className="sr-only">{languageLabel}</span>
             <select

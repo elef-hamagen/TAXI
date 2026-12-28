@@ -277,7 +277,7 @@ export const PassengerProfile: React.FC = () => {
                                     <div className="flex items-center justify-between mb-4 px-1">
                                         <h3 className="font-black text-slate-900 text-base">{t('נסיעות אחרונות')}</h3>
                                         {rides.length > 0 && (
-                                            <button onClick={() => setActiveTab('history')} className="text-xs font-black text-amber-700 hover:underline">
+                                            <button type="button" onClick={() => setActiveTab('history')} className="inline-flex min-h-11 items-center px-2 text-sm font-black text-amber-700 hover:underline">
                                                 {t('הכל')} ({rides.length})
                                             </button>
                                         )}
