@@ -159,6 +159,7 @@ const IDEMPOTENT_ACTIONS = new Set([
   'registerDriverAndAssignOrder',
   'registerDriverSelf',
   'completeWhatsAppLogin',
+  'passengerFirebaseAuth',
   'updateDriverProfile'
 ]);
 

@@ -1,5 +1,6 @@
 import { ApiResponse, CreateOrderPayload, CalculatePricePayload, Order, Rating, SystemSettings } from '../types';
 import { sendToBackend, initializeApiUrl, searchAddress, compareIds } from './api';
+import { signOutFirebasePassenger } from './passengerAuth';
 
 export { initializeApiUrl, sendToBackend, searchAddress, compareIds };
 
@@ -136,6 +137,7 @@ export const verifyPassengerSession = async (phone: string, token: string): Prom
 /** Remove everything that identifies the passenger on this device. */
 export const clearPassengerSession = (): void => {
   forgetPassengerSessionCheck();
+  void signOutFirebasePassenger();
   localStorage.removeItem('taxi_passenger_phone');
   localStorage.removeItem('taxi_passenger_token');
   localStorage.removeItem('taxi_passenger_profile');

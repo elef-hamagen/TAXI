@@ -107,16 +107,17 @@ test('passenger API calls prefer and forward the stored passenger token unchange
   assert.doesNotMatch(api, /(?:token|authToken)\.startsWith\(/);
 });
 
-test('registration name survives WhatsApp return, and MASTER remains optional content only', async () => {
+test('passenger auth uses Firebase Email/Password and Google Sign-In, and MASTER remains optional content only', async () => {
   const [app, docs] = await Promise.all([
     read('apps/PassengerApp.tsx'),
     read('docs/PASSENGER_SITE_ALGORITHM.md')
   ]);
 
-  assert.match(app, /purpose: authMode === 'register' \? 'registration' : 'login'/);
-  assert.match(app, /pendingRegistrationNameRef\.current = pending\.purpose === 'registration' \? pending\.name : undefined/);
-  assert.match(app, /completeWhatsAppLogin<[\s\S]*registrationName/);
-  assert.match(app, /setAuthMode\(pending\.purpose === 'registration' \|\| pending\.name \? 'register' : 'login'\)/);
+  assert.match(app, /registerPassengerWithEmail/);
+  assert.match(app, /loginPassengerWithEmail/);
+  assert.match(app, /loginPassengerWithGoogle/);
+  assert.match(app, /completePassengerPhoneRegistration/);
+  assert.doesNotMatch(app, /completeWhatsAppLogin|startWhatsAppLogin/);
   assert.match(docs, /MASTER הוא מקור תוכן אופציונלי בלבד/);
   assert.match(docs, /VITE_MASTER_CONTENT_ENABLED=true/);
   assert.doesNotMatch(docs, /MASTER.*יש להסיר\/להשבית תלות/);

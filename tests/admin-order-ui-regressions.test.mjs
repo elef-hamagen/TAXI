@@ -118,9 +118,10 @@ test('passenger and driver OTP screens verify eight-digit codes entered on the w
   assert.doesNotMatch(driverRegistrationSource, /waitForWhatsAppLogin|session\.waLink/);
   assert.match(driverRegistrationSource, /purpose: 'registration'/);
   assert.match(driverRegistrationSource, /taxi_ride_journey_token/);
-  assert.match(passengerAppSource, /verifyWhatsAppLoginOtp/);
-  assert.match(passengerAppSource, /maxLength=\{8\}/);
-  assert.doesNotMatch(passengerAppSource, /waitForWhatsAppLogin|authSession\.waLink/);
+  assert.match(passengerAppSource, /registerPassengerWithEmail/);
+  assert.match(passengerAppSource, /loginPassengerWithEmail/);
+  assert.match(passengerAppSource, /loginPassengerWithGoogle/);
+  assert.doesNotMatch(passengerAppSource, /verifyWhatsAppLoginOtp|waitForWhatsAppLogin|authSession\.waLink/);
   assert.match(driverPortalSource, /driver-whatsapp-link/);
   assert.doesNotMatch(identityFormSource, /driver-whatsapp-link/);
   assert.match(paymentPortalSource, /driver-state-secondary-button driver-whatsapp-link/);

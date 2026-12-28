@@ -13,14 +13,14 @@ import {
     verifyPassengerSession,
 } from '../services/passengerApi';
 import {
-    clearPendingWhatsAppLogin,
-    completeWhatsAppLogin,
-    loadPendingWhatsAppLogin,
-    savePendingWhatsAppLogin,
-    startWhatsAppLogin,
-    verifyWhatsAppLoginOtp,
-    WhatsAppLoginSession,
-} from '../services/whatsappLogin';
+    registerPassengerWithEmail,
+    loginPassengerWithEmail,
+    loginPassengerWithGoogle,
+    checkGoogleRedirectResult,
+    completePassengerPhoneRegistration,
+    resetPassengerPasswordEmail,
+    PassengerAuthResult,
+} from '../services/passengerAuth';
 import { normalizePhone, isValidPhone } from '../utils/phone';
 import { PASSENGER_ROUTES } from '../config/routes';
 import { getStatusConfig } from '../config/statusConfig';
@@ -264,17 +264,18 @@ const PassengerLanding: React.FC = () => {
     const [sessionRevision, setSessionRevision] = useState(0);
     const [phone, setPhone] = useState('');
     const [name, setName] = useState('');
-    const [authStep, setAuthStep] = useState<'welcome' | 'phone' | 'whatsapp'>('welcome');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [authStep, setAuthStep] = useState<'welcome' | 'auth' | 'complete-phone'>('welcome');
     const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
     const [welcomeSlide, setWelcomeSlide] = useState(0);
     const [isWelcomeAutoPlayPaused, setIsWelcomeAutoPlayPaused] = useState(false);
     const welcomeSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
-    const [authSession, setAuthSession] = useState<WhatsAppLoginSession | null>(null);
-    const [otpCode, setOtpCode] = useState('');
-    const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
-    const pendingRegistrationNameRef = useRef<string | undefined>(undefined);
-    const [isStarting, setIsStarting] = useState(false);
-    const isLoading = isStarting;
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+    const [isResettingPassword, setIsResettingPassword] = useState(false);
+    const [resetNotice, setResetNotice] = useState('');
+    const isLoading = isSubmitting || isGoogleLoading;
     const [error, setError] = useState('');
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [activeOrder, setActiveOrder] = useState<Order | null>(null);
@@ -414,18 +415,51 @@ const PassengerLanding: React.FC = () => {
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     }, []);
 
-    // Keep an unexpired code request available if the browser reloads.
+    const finalizePassengerSession = (result: PassengerAuthResult) => {
+        if (result.needsPhone) {
+            setName(result.name || '');
+            setEmail(result.email || '');
+            setAuthStep('complete-phone');
+            setError('');
+            return;
+        }
+        const verifiedPhone = normalizePhone(result.phone);
+        if (!isValidPhone(verifiedPhone)) {
+            throw new Error(t('מספר הטלפון אינו תקין'));
+        }
+        forgetPassengerSessionCheck();
+        localStorage.setItem('taxi_passenger_phone', verifiedPhone);
+        localStorage.setItem('taxi_passenger_token', result.token);
+        localStorage.setItem('taxi_passenger_profile', JSON.stringify({
+            name: result.name || t('נוסע'),
+            phone: verifiedPhone,
+            email: result.email || '',
+            totalRides: Number(result.totalRides || 0),
+            memberSince: result.memberSince || '',
+        }));
+        setPhone(verifiedPhone);
+        setPassword('');
+        setAuthStep('welcome');
+        setIsLoggedIn(true);
+        navigate(PASSENGER_ROUTES.order);
+    };
+
+    // Complete Google Sign-In redirect flow if returning from mobile redirect.
     useEffect(() => {
         if (isLoggedIn) return;
-        const pending = loadPendingWhatsAppLogin('passenger');
-        if (!pending) return;
-        setPhone(pending.phone);
-        setName(pending.name || '');
-        setAuthMode(pending.purpose === 'registration' || pending.name ? 'register' : 'login');
-        pendingRegistrationNameRef.current = pending.purpose === 'registration' ? pending.name : undefined;
-        setAuthSession(pending.session);
-        setAuthStep('whatsapp');
-    }, []);
+        let cancelled = false;
+        void checkGoogleRedirectResult()
+            .then(result => {
+                if (!cancelled && result) finalizePassengerSession(result);
+            })
+            .catch(err => {
+                if (!cancelled) {
+                    setAuthStep('auth');
+                    setError(err instanceof Error ? err.message : t('שגיאה בהתחברות עם Google'));
+                }
+            });
+        return () => { cancelled = true; };
+    }, [isLoggedIn]);
 
     useEffect(() => {
         const handleStorage = (event: StorageEvent) => {
@@ -442,94 +476,66 @@ const PassengerLanding: React.FC = () => {
         return () => window.removeEventListener('storage', handleStorage);
     }, []);
 
-    const handleStartWhatsAppLogin = async (event?: React.FormEvent) => {
-        event?.preventDefault();
-        if (isStarting) return;
-        if (!isValidPhone(phone)) {
-            setError(t('מספר טלפון לא תקין'));
-            return;
-        }
-        const registrationName = name.trim().slice(0, 100);
-        if (authMode === 'register' && registrationName.length < 2) {
-            setError(t('שם מלא חייב להכיל לפחות 2 תווים'));
-            return;
-        }
-        pendingRegistrationNameRef.current = authMode === 'register' ? registrationName : undefined;
-        setIsStarting(true);
+    const handleEmailAuthSubmit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        if (isLoading) return;
+        setIsSubmitting(true);
         setError('');
+        setResetNotice('');
         try {
-            const normalizedPhone = normalizePhone(phone);
-            const session = await startWhatsAppLogin(normalizedPhone, 'passenger');
-            savePendingWhatsAppLogin('passenger', {
-                session,
-                phone: normalizedPhone,
-                name: authMode === 'register' ? registrationName : undefined,
-                purpose: authMode === 'register' ? 'registration' : 'login'
-            });
-            setAuthSession(session);
-            setOtpCode('');
-            setAuthStep('whatsapp');
-        } catch (error) {
-            pendingRegistrationNameRef.current = undefined;
-            setError(error instanceof Error ? error.message : t('שגיאה בהתחברות לוואטסאפ'));
+            const result = authMode === 'register'
+                ? await registerPassengerWithEmail({ name, phone, email, password })
+                : await loginPassengerWithEmail({ email, password });
+            finalizePassengerSession(result);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : t('שגיאה בהתחברות'));
         } finally {
-            setIsStarting(false);
+            setIsSubmitting(false);
         }
     };
 
-    const cancelWhatsAppLogin = () => {
-        clearPendingWhatsAppLogin('passenger');
-        pendingRegistrationNameRef.current = undefined;
-        setAuthSession(null);
-        setOtpCode('');
-        setAuthStep('phone');
+    const handleGoogleAuth = async () => {
+        if (isLoading) return;
+        setIsGoogleLoading(true);
         setError('');
+        setResetNotice('');
+        try {
+            const result = await loginPassengerWithGoogle();
+            if (result) finalizePassengerSession(result);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : t('שגיאה בהתחברות עם Google'));
+        } finally {
+            setIsGoogleLoading(false);
+        }
     };
 
-    const handleVerifyWhatsAppCode = async () => {
-        if (!authSession || isVerifyingOtp) return;
-        if (!/^\d{8}$/.test(otpCode)) {
-            setError(t('יש להזין את קוד האימות בן 8 הספרות'));
-            return;
-        }
-
-        setIsVerifyingOtp(true);
+    const handleCompletePhoneSubmit = async (event: React.FormEvent) => {
+        event.preventDefault();
+        if (isLoading) return;
+        setIsSubmitting(true);
         setError('');
         try {
-            await verifyWhatsAppLoginOtp(authSession.sessionId, otpCode);
-            const registrationName = pendingRegistrationNameRef.current;
-            const response = await completeWhatsAppLogin<{ phone: string; token: string }>(
-                authSession.sessionId,
-                'passenger',
-                registrationName
-            );
-            if (!response.ok || !response.data?.phone || !response.data?.token) {
-                throw new Error(response.error || t('לא ניתן להשלים את ההתחברות'));
-            }
-            const verifiedPhone = normalizePhone(response.data.phone);
-            if (!isValidPhone(verifiedPhone)) throw new Error(t('מספר הטלפון המאומת אינו תקין'));
-            clearPendingWhatsAppLogin('passenger');
-            forgetPassengerSessionCheck();
-            localStorage.setItem('taxi_passenger_phone', verifiedPhone);
-            localStorage.setItem('taxi_passenger_token', response.data.token);
-            if (registrationName) {
-                localStorage.setItem('taxi_passenger_profile', JSON.stringify({
-                    name: registrationName,
-                    phone: verifiedPhone,
-                    totalRides: 0
-                }));
-            }
-            pendingRegistrationNameRef.current = undefined;
-            setPhone(verifiedPhone);
-            setAuthSession(null);
-            setOtpCode('');
-            setAuthStep('phone');
-            setIsLoggedIn(true);
-            navigate(PASSENGER_ROUTES.order);
-        } catch (error) {
-            setError(error instanceof Error ? error.message : t('שגיאה באימות וואטסאפ'));
+            const result = await completePassengerPhoneRegistration({ phone, name });
+            finalizePassengerSession(result);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : t('שגיאה בשמירת מספר הטלפון'));
         } finally {
-            setIsVerifyingOtp(false);
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleForgotPassword = async () => {
+        if (isResettingPassword || isLoading) return;
+        setIsResettingPassword(true);
+        setError('');
+        setResetNotice('');
+        try {
+            await resetPassengerPasswordEmail(email);
+            setResetNotice(t('קישור לאיפוס סיסמה נשלח לכתובת האימייל שלך.'));
+        } catch (err) {
+            setError(err instanceof Error ? err.message : t('שגיאה בשליחת מייל איפוס סיסמה'));
+        } finally {
+            setIsResettingPassword(false);
         }
     };
 
@@ -549,12 +555,13 @@ const PassengerLanding: React.FC = () => {
 
     const handleLogout = () => {
         clearPassengerSession();
-        clearPendingWhatsAppLogin('passenger');
         setShowLogoutConfirm(false);
         setActiveOrder(null);
         setIsLoggedIn(false);
         setPhone('');
-        setAuthSession(null);
+        setEmail('');
+        setPassword('');
+        setResetNotice('');
     };
 
     // Dashboard State
@@ -696,7 +703,7 @@ const PassengerLanding: React.FC = () => {
                     isOpen={showLogoutConfirm}
                     type="warning"
                     title={t('לצאת מהחשבון?')}
-                    message={t('כדי להיכנס שוב תצטרכו לאמת את מספר הטלפון בוואטסאפ.')}
+                    message={t('כדי להיכנס שוב תצטרכו להתחבר עם האימייל או חשבון Google שלכם.')}
                     confirmText={t('יציאה מהחשבון')}
                     cancelText={t('להישאר מחובר')}
                     onConfirm={handleLogout}
@@ -745,8 +752,9 @@ const PassengerLanding: React.FC = () => {
                                 type="button"
                                 onClick={() => {
                                     setAuthMode('register');
-                                    setAuthStep('phone');
+                                    setAuthStep('auth');
                                     setError('');
+                                    setResetNotice('');
                                 }}
                                 className="passenger-primary-button mt-5"
                             >
@@ -797,16 +805,16 @@ const PassengerLanding: React.FC = () => {
                         <h2>{t('איך תרצו להמשיך?')}</h2>
                         <p className="passenger-auth-card-copy">{t('התחברו לחשבון קיים או צרו חשבון חדש בכמה צעדים.')}</p>
                         <div className="passenger-auth-actions">
-                            <button type="button" onClick={() => { setAuthMode('login'); setAuthStep('phone'); setError(''); }} className="passenger-primary-button">
+                            <button type="button" onClick={() => { setAuthMode('login'); setAuthStep('auth'); setError(''); setResetNotice(''); }} className="passenger-primary-button">
                                 {t('התחברות לחשבון')}
                                 <ArrowLeft size={18} aria-hidden="true" className={direction === 'ltr' ? 'rotate-180' : ''} />
                             </button>
-                            <button type="button" onClick={() => { setAuthMode('register'); setAuthStep('phone'); setError(''); }} className="passenger-secondary-button">
+                            <button type="button" onClick={() => { setAuthMode('register'); setAuthStep('auth'); setError(''); setResetNotice(''); }} className="passenger-secondary-button">
                                 <User size={18} aria-hidden="true" />
                                 {t('יצירת חשבון חדש')}
                             </button>
                         </div>
-                        <p className="passenger-auth-note">{t('הכניסה מאובטחת באמצעות שליחת הודעה מחשבון הוואטסאפ שלך.')}</p>
+                        <p className="passenger-auth-note">{t('הכניסה מאובטחת באמצעות אימייל וסיסמה או חשבון Google.')}</p>
                         <nav aria-label={t('מידע ושירות לנוסעים')} className="passenger-auth-footer-links">
                             <Link to={PASSENGER_ROUTES.faq}>{t('שאלות נפוצות')}</Link>
                             <Link to={PASSENGER_ROUTES.about}>{t('אודות')}</Link>
@@ -850,15 +858,12 @@ const PassengerLanding: React.FC = () => {
                 </main>
             )}
 
-            {(authStep === 'phone' || authStep === 'whatsapp') && (
+            {(authStep === 'auth' || authStep === 'complete-phone') && (
                 <main className="passenger-login-shell">
                     <button type="button" onClick={() => {
-                        if (authStep === 'whatsapp') {
-                            setAuthSession(null);
-                            setAuthStep('phone');
-                        } else {
-                            setAuthStep('welcome');
-                        }
+                        setError('');
+                        setResetNotice('');
+                        setAuthStep('welcome');
                     }} className="passenger-back-button" aria-label={t('חזרה')}>
                         <ArrowLeft className={direction === 'rtl' ? 'rotate-180' : ''} size={24} />
                     </button>
@@ -867,68 +872,144 @@ const PassengerLanding: React.FC = () => {
                         <div className="passenger-login-mark"><CarFront size={21} aria-hidden="true" /></div>
                         <p className="passenger-auth-card-eyebrow">{t('TAXIPRO · כניסה מאובטחת')}</p>
                         <h2 className="text-2xl font-semibold mb-2 leading-tight">
-                            {authStep === 'phone' ? (authMode === 'register' ? t('בואו נכיר!') : t('ברוכים השבים!')) : t('אימות קוד WhatsApp')}
+                            {authStep === 'complete-phone'
+                                ? t('השלמת פרטי קשר')
+                                : (authMode === 'register' ? t('יצירת חשבון חדש') : t('התחברות לחשבון'))}
                         </h2>
-                        <p className="text-slate-500 text-sm font-normal mb-8">
-                            {authStep === 'phone'
-                                ? t('הזינו את מספר הטלפון שלכם כדי לאמת אותו באמצעות WhatsApp')
-                                : t(`הזינו את קוד 8 הספרות שנשלח ב-WhatsApp למספר המסתיים ב-${phone.slice(-4)}.`)}
+                        <p className="text-slate-500 text-sm font-normal mb-6">
+                            {authStep === 'complete-phone'
+                                ? t('כדי שנוכל לתאם איתך את הנסיעה, יש להזין מספר טלפון ליצירת קשר.')
+                                : (authMode === 'register'
+                                    ? t('הירשמו עם אימייל וסיסמה או התחברו במהירות עם חשבון Google.')
+                                    : t('התחברו עם האימייל והסיסמה שלכם או באמצעות Google.'))}
                         </p>
 
-                        <div className="space-y-6">
-                            {authStep === 'phone' && authMode === 'register' && (
-                                <div>
-                                    <label htmlFor="passenger-register-name" className="block text-sm font-bold text-slate-700 mb-2">{t('שם מלא')}</label>
-                                    <input id="passenger-register-name" value={name} onChange={e => setName(e.target.value)} maxLength={100} placeholder={t('ישראל ישראלי')} autoComplete="name" className="passenger-auth-input w-full h-12 bg-white border border-slate-200 px-3 text-base font-normal outline-none transition-colors placeholder-slate-500" />
-                                </div>
-                            )}
+                        {authStep === 'auth' && (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={handleGoogleAuth}
+                                    disabled={isLoading}
+                                    className="w-full min-h-12 mb-5 flex items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-900 hover:bg-slate-50 transition-colors disabled:opacity-50"
+                                >
+                                    {isGoogleLoading ? (
+                                        <Loader2 className="animate-spin" size={18} />
+                                    ) : (
+                                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                                            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                                            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+                                        </svg>
+                                    )}
+                                    <span>{authMode === 'register' ? t('הרשמה עם Google') : t('התחברות עם Google')}</span>
+                                </button>
 
-                            {authStep === 'phone' && (
-                                <div>
-                                    <label htmlFor="passenger-login-phone" className="block text-sm font-bold text-slate-700 mb-2">{t('מספר טלפון')}</label>
-                                    <input id="passenger-login-phone" value={phone} onChange={e => setPhone(e.target.value)} type="tel" dir="ltr" autoComplete="tel" inputMode="tel" placeholder="05X-XXXXXXX" className="passenger-auth-input w-full h-12 bg-white border border-slate-200 px-3 text-base font-medium outline-none transition-colors text-center tracking-wider placeholder-slate-500" />
+                                <div className="relative flex items-center justify-center mb-5">
+                                    <div className="border-t border-slate-200 w-full" />
+                                    <span className="bg-white px-3 text-xs font-bold text-slate-500 whitespace-nowrap">{t('או באמצעות אימייל')}</span>
+                                    <div className="border-t border-slate-200 w-full" />
                                 </div>
-                            )}
 
-                            {authStep === 'whatsapp' && authSession && (
-                                <div>
-                                    <label htmlFor="passenger-login-otp" className="block text-sm font-bold text-slate-700 mb-2">{t('קוד אימות')}</label>
-                                    <input
-                                        id="passenger-login-otp"
-                                        value={otpCode}
-                                        onChange={event => {
-                                            setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 8));
-                                            if (error) setError('');
-                                        }}
-                                        type="text"
-                                        dir="ltr"
-                                        inputMode="numeric"
-                                        autoComplete="one-time-code"
-                                        maxLength={8}
-                                        pattern="[0-9]{8}"
-                                        placeholder="00000000"
-                                        aria-label={t('קוד אימות בן 8 ספרות')}
-                                        className="passenger-auth-input w-full h-12 bg-white border border-slate-200 px-3 text-center text-base font-bold tracking-[0.35em] outline-none"
-                                    />
-                                </div>
-                            )}
+                                <form onSubmit={handleEmailAuthSubmit} className="space-y-4">
+                                    {authMode === 'register' && (
+                                        <>
+                                            <div>
+                                                <label htmlFor="passenger-register-name" className="block text-sm font-bold text-slate-700 mb-1.5">{t('שם מלא')}</label>
+                                                <input id="passenger-register-name" value={name} onChange={e => setName(e.target.value)} maxLength={100} required placeholder={t('ישראל ישראלי')} autoComplete="name" className="passenger-auth-input w-full h-12 bg-white border border-slate-200 px-3 text-base font-normal outline-none transition-colors placeholder-slate-500" />
+                                            </div>
+                                            <div>
+                                                <label htmlFor="passenger-register-phone" className="block text-sm font-bold text-slate-700 mb-1.5">{t('מספר טלפון')}</label>
+                                                <input id="passenger-register-phone" value={phone} onChange={e => setPhone(e.target.value)} type="tel" dir="ltr" required autoComplete="tel" inputMode="tel" placeholder="05X-XXXXXXX" className="passenger-auth-input w-full h-12 bg-white border border-slate-200 px-3 text-base font-medium outline-none transition-colors text-center tracking-wider placeholder-slate-500" />
+                                            </div>
+                                        </>
+                                    )}
 
-                            {error && <div role="alert" className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-xl text-sm font-bold flex items-center gap-3"><AlertCircle size={18} /> {error}</div>}
-                        </div>
-                    <div className="pt-8 space-y-3">
-                        <button
-                            onClick={authStep === 'phone' ? handleStartWhatsAppLogin : handleVerifyWhatsAppCode}
-                            disabled={isLoading || (authStep === 'whatsapp' && (!authSession || isVerifyingOtp))}
-                            className="passenger-primary-button w-full min-h-12 py-3 disabled:opacity-50"
-                        >
-                            {isLoading || isVerifyingOtp
-                                ? <Loader2 className="animate-spin" />
-                                : (authStep === 'phone' ? t('שליחת קוד ב-WhatsApp') : t('אימות והתחברות'))}
-                        </button>
-                        {authStep === 'whatsapp' && (
-                            <button onClick={() => { setAuthSession(null); setAuthStep('phone'); }} className="w-full min-h-11 py-2 text-slate-600 font-bold hover:text-slate-900 transition-colors">{t('ביטול ושינוי מספר טלפון')}</button>
+                                    <div>
+                                        <label htmlFor="passenger-login-email" className="block text-sm font-bold text-slate-700 mb-1.5">{t('אימייל')}</label>
+                                        <input id="passenger-login-email" value={email} onChange={e => setEmail(e.target.value)} type="email" dir="ltr" required autoComplete="email" placeholder="name@example.com" className="passenger-auth-input w-full h-12 bg-white border border-slate-200 px-3 text-base font-normal outline-none transition-colors placeholder-slate-500" />
+                                    </div>
+
+                                    <div>
+                                        <div className="flex items-center justify-between mb-1.5">
+                                            <label htmlFor="passenger-login-password" className="block text-sm font-bold text-slate-700">{t('סיסמה')}</label>
+                                            {authMode === 'login' && (
+                                                <button
+                                                    type="button"
+                                                    onClick={handleForgotPassword}
+                                                    disabled={isResettingPassword || isLoading}
+                                                    className="min-h-8 px-1 text-xs font-bold text-amber-800 hover:underline disabled:opacity-50"
+                                                >
+                                                    {isResettingPassword ? t('שולח...') : t('שכחתי סיסמה')}
+                                                </button>
+                                            )}
+                                        </div>
+                                        <input
+                                            id="passenger-login-password"
+                                            value={password}
+                                            onChange={e => setPassword(e.target.value)}
+                                            type="password"
+                                            dir="ltr"
+                                            required
+                                            minLength={6}
+                                            autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
+                                            placeholder="••••••"
+                                            className="passenger-auth-input w-full h-12 bg-white border border-slate-200 px-3 text-base font-normal outline-none transition-colors placeholder-slate-500"
+                                        />
+                                    </div>
+
+                                    {error && <div role="alert" className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-xl text-sm font-bold flex items-center gap-3"><AlertCircle size={18} /> {error}</div>}
+                                    {resetNotice && <div role="status" className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl text-sm font-bold">{resetNotice}</div>}
+
+                                    <div className="pt-2 space-y-3">
+                                        <button
+                                            type="submit"
+                                            disabled={isLoading}
+                                            className="passenger-primary-button w-full min-h-12 py-3 disabled:opacity-50"
+                                        >
+                                            {isSubmitting ? <Loader2 className="animate-spin" /> : (authMode === 'register' ? t('הרשמה והמשך') : t('התחברות'))}
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setAuthMode(mode => mode === 'login' ? 'register' : 'login');
+                                                setError('');
+                                                setResetNotice('');
+                                            }}
+                                            className="w-full min-h-11 py-2 text-sm font-bold text-slate-700 hover:text-slate-950 transition-colors"
+                                        >
+                                            {authMode === 'register' ? t('כבר יש לך חשבון? להתחברות') : t('עדיין אין לך חשבון? להרשמה')}
+                                        </button>
+                                    </div>
+                                </form>
+                            </>
                         )}
-                    </div>
+
+                        {authStep === 'complete-phone' && (
+                            <form onSubmit={handleCompletePhoneSubmit} className="space-y-4">
+                                <div>
+                                    <label htmlFor="passenger-google-name" className="block text-sm font-bold text-slate-700 mb-1.5">{t('שם מלא')}</label>
+                                    <input id="passenger-google-name" value={name} onChange={e => setName(e.target.value)} maxLength={100} required placeholder={t('ישראל ישראלי')} autoComplete="name" className="passenger-auth-input w-full h-12 bg-white border border-slate-200 px-3 text-base font-normal outline-none transition-colors placeholder-slate-500" />
+                                </div>
+                                <div>
+                                    <label htmlFor="passenger-google-phone" className="block text-sm font-bold text-slate-700 mb-1.5">{t('מספר טלפון')}</label>
+                                    <input id="passenger-google-phone" value={phone} onChange={e => setPhone(e.target.value)} type="tel" dir="ltr" required autoComplete="tel" inputMode="tel" placeholder="05X-XXXXXXX" className="passenger-auth-input w-full h-12 bg-white border border-slate-200 px-3 text-base font-medium outline-none transition-colors text-center tracking-wider placeholder-slate-500" />
+                                </div>
+
+                                {error && <div role="alert" className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-xl text-sm font-bold flex items-center gap-3"><AlertCircle size={18} /> {error}</div>}
+
+                                <div className="pt-2">
+                                    <button
+                                        type="submit"
+                                        disabled={isLoading}
+                                        className="passenger-primary-button w-full min-h-12 py-3 disabled:opacity-50"
+                                    >
+                                        {isSubmitting ? <Loader2 className="animate-spin" /> : t('שמירה והמשך להזמנה')}
+                                    </button>
+                                </div>
+                            </form>
+                        )}
                     </section>
                 </main>
             )}

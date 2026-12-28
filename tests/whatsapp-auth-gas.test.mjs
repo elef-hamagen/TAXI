@@ -129,40 +129,7 @@ test('GAS does not issue credentials when the client role differs from the verif
   assert.equal(loginIssued, false);
 });
 
-test('GAS returns the passenger session only after its secret is confirmed persisted', async () => {
-  const source = await fs.readFile(path.join(gas, 'AuthWhatsAppLogin.gs'), 'utf8');
-  const utils = makeUtils();
-  utils.getData = () => [{
-    customer_phone: '0501234567',
-    session_secret: 'passenger-session-secret'
-  }];
-  const service = new Function(
-    'Utils',
-    'UrlFetchApp',
-    'authRateLimitPass',
-    'DriverService',
-    'CustomerService',
-    `${source}; return _getAuthWhatsAppLoginMembers();`
-  )(
-    utils,
-    {
-      fetch: () => ({
-        getResponseCode: () => 200,
-        getContentText: () => JSON.stringify({ success: true, phone: '0501234567', role: 'passenger' })
-      })
-    },
-    () => true,
-    { login: () => { throw new Error('Driver login must not be used'); } },
-    { updateProfile: () => {} }
-  );
-  const result = service.completeWhatsAppLogin({ sessionId: 'c'.repeat(43), role: 'passenger' }, {});
-
-  assert.equal(result.ok, true);
-  assert.equal(result.data.phone, '0501234567');
-  assert.equal(result.data.token, 'pas_0501234567_passenger-session-secret');
-});
-
-test('GAS does not issue a passenger token if the profile session secret was not persisted', async () => {
+test('GAS rejects passenger WhatsApp login because passengers authenticate via Firebase', async () => {
   const source = await fs.readFile(path.join(gas, 'AuthWhatsAppLogin.gs'), 'utf8');
   const utils = makeUtils();
   const service = new Function(
@@ -182,12 +149,12 @@ test('GAS does not issue a passenger token if the profile session secret was not
     },
     () => true,
     { login: () => { throw new Error('Driver login must not be used'); } },
-    { updateProfile: () => {} }
+    { updateProfile: () => { throw new Error('Passenger WhatsApp profile update must not be called'); } }
   );
   const result = service.completeWhatsAppLogin({ sessionId: 'd'.repeat(43), role: 'passenger' }, {});
 
   assert.equal(result.ok, false);
-  assert.equal(result.error, 'שגיאה בשמירת ההתחברות המאובטחת');
+  assert.equal(result.code, 410);
 });
 
 test('new driver registration requires WhatsApp proof and follows the station approval setting', async () => {

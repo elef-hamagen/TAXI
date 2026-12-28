@@ -18,8 +18,8 @@
 2. `PassengerApp` מספקת i18n, `BrowserRouter`, טעינה עצלה של דפי תוכן, error boundary ומעטפת SEO.
 3. דפי הנוסע קוראים ל־`services/passengerApi.ts` או ל־`services/api.ts`.
 4. `sendToBackend(action, payload)` מעביר בקשת POST ל־GAS. GAS מבצע ולידציה, הרשאה, פעולת דומיין וגישה ל־Google Sheets/שירותים חיצוניים.
-5. אימות WhatsApp כולל גם Bridge נפרד: הדפדפן פותח מולו session ומבצע polling; GAS תובע (claim) את תוצאת האימות מה־Bridge ומנפיק session token של נוסע.
-6. מעקב הנסיעה מבקש את מצב ההזמנה מ־GAS. GAS מחזיר נתוני נהג ומיקום מצומצם לפי ההרשאות. הדפדפן אינו מאזין ישירות ל־Firebase.
+5. אימות נוסע מתבצע מול Firebase Authentication (אימייל וסיסמה או התחברות עם Google). לאחר אימות ב-Firebase, הלקוח שולח את ה-`idToken` ל-GAS (`passengerFirebaseAuth`) שמאמת אותו, מעדכן/יוצר את רשומת הלקוח בגיליון `Customers`, ומנפיק session token של נוסע (`pas_<phone>_<sessionSecret>`).
+6. מעקב הנסיעה מבקש את מצב ההזמנה מ־GAS. GAS מחזיר נתוני נהג ומיקום מצומצם לפי ההרשאות. הדפדפן אינו מאזין ישירות ל־RTDB של Firebase עבור הזמנות.
 
 ### כללי שפה ותוכן
 
@@ -43,46 +43,43 @@
 
 `/blog-page` מופיע בקבועי הנתיבים אך אינו מחובר כנתיב פעיל ב־router.
 
-## 4. אימות נוסע ב־WhatsApp
+## 4. אימות נוסע ב־Firebase וסנכרון ל־GAS
 
-### 4.1 התחלה
+### 4.1 הרשמה והתחברות (אימייל וסיסמה או Google)
 
-1. בדף הבית בוחרים התחברות או יצירת חשבון.
-2. מזינים מספר טלפון; בהרשמה מוצג גם שדה שם. הממשק מאמת מספר ישראלי ומנרמל אותו לפני שליחה.
-3. `startWhatsAppLogin(phone, 'passenger')` שולח JSON ב־POST אל Bridge:
+1. בדף הבית בוחרים התחברות או יצירת חשבון (`authStep === 'auth'`).
+2. **הרשמה עם אימייל וסיסמה (`registerPassengerWithEmail`):**
+   - הנוסע מזין שם מלא, מספר טלפון ישראלי (`05X-XXXXXXX`), אימייל וסיסמה (מינימום 6 תווים).
+   - הממשק יוצר משתמש ב־Firebase Auth (`createUserWithEmailAndPassword`), מעדכן `displayName`, ומקבל `idToken`.
+3. **התחברות עם אימייל וסיסמה (`loginPassengerWithEmail`) ואיפוס סיסמה (`resetPassengerPasswordEmail`):**
+   - הנוסע מזין אימייל וסיסמה (`signInWithEmailAndPassword`), או לוחץ "שכחתי סיסמה" לקבלת מייל איפוס מ־Firebase (`sendPasswordResetEmail`).
+4. **התחברות / הרשמה עם Google (`loginPassengerWithGoogle`):**
+   - הממשק מפעיל `GoogleAuthProvider` דרך `signInWithPopup` (עם fallback ל־`signInWithRedirect` + `checkGoogleRedirectResult` במובייל).
 
-   ```json
-   { "phone": "<normalized phone>", "role": "passenger" }
-   ```
+### 4.2 אימות ב־GAS והשלמת session
 
-4. ה־Bridge מאתר את מספר ה־WhatsApp, יוצר קוד בן 8 ספרות ושולח אותו ישירות למשתמש. הוא מחזיר רק `sessionId`, `expiresAt` ואישור משלוח; הקוד אינו נחשף לדפדפן.
-5. פרטי ההמתנה נשמרים ב־`sessionStorage` תחת מפתח תפקיד, כדי שאפשר יהיה להמשיך לאחר טעינה מחדש. המשתמש נשאר באתר ומזין את הקוד שהתקבל.
-
-### 4.2 אימות והשלמת session
-
-1. הלקוח שולח `POST /whatsapp-auth/verify` עם `{ "sessionId": "...", "code": "12345678" }`. ה־Bridge בודק קוד, תפוגה ומגבלת ניסיונות; ניסיון אימות מוגבל גם בקצב.
-2. לאחר אימות מוצלח הלקוח קורא ל־GAS:
+1. לאחר קבלת `idToken` מ־Firebase, הלקוח קורא ל־GAS:
 
    ```json
    {
-     "action": "completeWhatsAppLogin",
-     "payload": { "sessionId": "...", "role": "passenger", "name": "<registration name, when registering>" },
+     "action": "passengerFirebaseAuth",
+     "payload": { "idToken": "<firebase idToken>", "phone": "<optional normalized phone>", "name": "<optional name>" },
      "authToken": ""
    }
    ```
 
-3. GAS קורא ל־Bridge endpoint `/whatsapp-auth/claim` באמצעות מפתח סודי server-side, בודק שה־role הוא `passenger` ומנרמל את הטלפון.
-4. GAS יוצר/מעדכן רשומת לקוח, מייצר `session_secret`, בודק שהשמירה הצליחה, ומחזיר `{ ok: true, data: { phone, token } }`. ה־token בפועל הוא session token של נוסע; הוא נשלח רק ללקוח.
-5. הלקוח מנרמל ומוודא את הטלפון, שומר `taxi_passenger_phone` ו־`taxi_passenger_token` ב־`localStorage`, שומר cache מקומי של שם בהרשמה, מנקה את ה־pending login ומנווט ל־`/order`.
+2. GAS מאמת את ה־`idToken` מול Google Identity Toolkit (`accounts:lookup?key=FIREBASE_API_KEY`) ומאתר לקוח בגיליון `Customers` לפי `firebase_uid`, ולאחר מכן לפי `email` או `customer_phone`.
+3. אם מדובר במשתמש Google חדש שעדיין אין לו טלפון בגיליון, GAS מחזיר `{ ok: true, data: { needsPhone: true, ... } }`, והממשק מציג מסך השלמת שם וטלפון (`authStep === 'complete-phone'`) ללא שום אימות WhatsApp.
+4. כשיש טלפון תקין, GAS מעדכן/יוצר שורה בגיליון `Customers` (כולל `firebase_uid`, `auth_provider`, `email`, `customer_name`, `customer_phone`, `session_secret`) ומחזיר `{ ok: true, data: { phone, token, name, email, totalRides, memberSince } }`.
+5. הלקוח שומר `taxi_passenger_phone`, `taxi_passenger_token` ו־`taxi_passenger_profile` ב־`localStorage` ומנווט ל־`/order`.
 
 ### 4.3 בדיקת session והגנה על נתיבים
 
 - `ProtectedRoute` דורש גם טלפון וגם token שמורים. הוא קורא ל־`verifyPassengerToken` מול GAS, עם timeout של 15 שניות.
 - session שאומת לאחרונה נשמר בזיכרון למשך 5 דקות כדי למנוע בקשה חוזרת בכל מעבר נתיב.
 - תשובת שרת מפורשת של דחייה מנקה את session ומחזירה לדף הבית עם הודעת התחברות. כשל תקשורת אינו מנתק את המשתמש; מוצג מסך נסיון חוזר.
-- יציאה מנקה פרטי session, פרופיל, התראות מקומיות, מסלולים אחרונים וטיוטת הזמנה. הסרה של הטלפון ב־tab אחר גורמת לממשק לזהות שהמשתמש יצא.
-- wrappers של `requestOTP`/`verifyOTP` עדיין קיימים לתאימות, אך אינם זרימת ההתחברות הפעילה של נוסע; GAS מחזיר עבורם `410` ומפנה לאימות WhatsApp.
-- בהרשמה, שם באורך 2–100 תווים נשמר כחלק מ־pending login כדי לשרוד טעינת דף, ונשלח ל־GAS יחד עם השלמת האימות. בהתחברות רגילה אין לשלוח שם ריק כדי לדרוס פרופיל קיים.
+- יציאה (`clearPassengerSession`) מנקה פרטי session, מתנתקת מ־Firebase Auth (`signOut`), ומנקה פרופיל, התראות מקומיות, מסלולים אחרונים וטיוטת הזמנה. הסרה של הטלפון ב־tab אחר גורמת לממשק לזהות שהמשתמש יצא.
+- `completeWhatsAppLogin` עבור `role: 'passenger'` ו־`requestOTP`/`verifyOTP` מחזירים `410` ב־GAS ואינם זרימת ההתחברות של נוסע.
 
 ## 5. שכבת API של GAS
 
@@ -111,7 +108,7 @@
 | Action | אימות | קלט מרכזי | שימוש ותוצאה |
 |---|---|---|---|
 | `verifyPassengerToken` | phone + token נוסע | `{ phone, token }` | בדיקת תוקף session לפני הצגת נתיב מוגן. |
-| `completeWhatsAppLogin` | session WhatsApp שניתן לתביעה | `{ sessionId, role: "passenger", name? }` | GAS תובע את האימות מה־Bridge ומחזיר `phone`, `token`; שם נשלח רק בהרשמה. |
+| `passengerFirebaseAuth` | Firebase `idToken` מאומת | `{ idToken, phone?, name? }` | GAS מאמת את ה־`idToken` מול Firebase, מעדכן/יוצר שורה ב־`Customers`, ומחזיר `phone`, `token`, `name`, `email` (או `needsPhone: true` למשתמש Google חדש ללא טלפון). |
 | `getSystemSettings` | ציבורי | ללא שדות | החזרת הגדרות ציבוריות/allowlisted עבור ממשק הנוסע. אין להעביר סודות או להניח שכל הגדרת admin מוחזרת; בקרות הפיילוט `PAYMENT_REQUESTS_ENABLED` ו־`FREE_RIDES_PER_NEW_DRIVER` אינן מוחזרות לנוסע. |
 | `searchAddress` | ציבורי | `{ q, lat?, lon? }` | חיפוש כתובת; `q` קצר משני תווים מחזיר מערך ריק ללא קואורדינטות, ובקואורדינטות מתבצע reverse geocoding. חיפוש טקסט משתמש ב־GraphHopper, Google Places ואז geocoder מובנה. התשובה היא `{ data: [...], provider? }`; בהתאם לספק, איבר עשוי לכלול `displayName`, `name`, `fullAddress`, קואורדינטות או `placeId`. |
 | `calculatePrice` | ציבורי | `{ pickupAddress, pickupExactAddress?, destinationAddress, destinationExactAddress?, pickupLat?, pickupLng?, destLat?, destLng?, pickupDate?, pickupTime? }` | `data` כולל `price`, `distanceKm`, `duration`, `multiplier`, `pricingSource`, `fallbackWarning`. |
@@ -128,13 +125,7 @@
 
 `createOrder` מחזיר `data: { orderId, price, notificationState }`, כאשר מצב ההודעה יכול להיות `sent`, `queued`, `queued_fallback`, `retry_pending` או `queue_failed`. בשידור חוזר עם אותו מפתח עשויים להתווסף `idempotentReplay: true` ו־`notificationState: "already_exists"`. הזמנה שנשמרה אינה מתבטלת עקב כשל בשליחת הודעות.
 
-ה־Bridge הוא API נפרד מ־GAS. פעולות הלקוח הרלוונטיות לכניסה הן:
-
-| Bridge endpoint | גוף | משמעות |
-|---|---|---|
-| `POST /whatsapp-auth/start` | `{ phone, role: "passenger" }` | יצירת בקשת אימות והחזרת session וקישור WhatsApp. |
-| `POST /whatsapp-auth/status` | `{ sessionId }` | בדיקת `pending` / `verified` / `expired`. |
-| GAS → `POST /whatsapp-auth/claim` | `{ sessionId }`, עם מפתח server-side | תביעה חד־פעמית של פרטי זהות מאומתים על ידי GAS. |
+- פרוטוקול הכניסה של הנוסע אינו משתמש ב־WhatsApp Bridge; ההזדהות מתבצעת ישירות מול Firebase Auth והסנכרון מול GAS (`passengerFirebaseAuth`).
 
 ## 6. הזמנת נסיעה
 
@@ -190,13 +181,12 @@
 - סטטוסים עיקריים המוצגים: `pending`, `broadcasted`, `waiting_approval`, `paid`, `assigned`, `confirmed`, `driver_en_route`, `arrived`, `on_route`, `passenger_picked_up`, `in_progress`, `completed`, `cancelled`. ה־timeline מנרמל ערכים לאותיות קטנות וממפה aliases לשלבי התצוגה.
 - ביטול מוצע בממשק כאשר ההזמנה נמצאת ב־`pending`, דורש אישור `window.confirm`, ושולח `cancelOrder`. GAS מאמת בעלות ומאשר רק שינוי סטטוס לביטול של נוסע; state machine בודק את תקינות המעבר.
 
-## 8. פרופיל, היסטוריה ו־Google
+## 8. פרופיל והיסטוריה
 
 - טעינת פרופיל והיסטוריה מתבצעת מול GAS עם `taxi_passenger_token`.
 - היסטוריה: בקשה ראשונה עד 50 הזמנות, יחד עם `completedRides` ו־`totalSpent`. הבית מבקש 20 פריטים כדי להציג הזמנה פעילה ולחלץ מסלולים אחרונים.
-- פרופיל: `getPassengerProfile` מחזיר שם, טלפון, דוא״ל, סך נסיעות ותאריך הצטרפות. `updatePassengerProfile` שומר שם ודוא״ל.
+- פרופיל: `getPassengerProfile` מחזיר שם, טלפון, דוא״ל, סך נסיעות ותאריך הצטרפות. `updatePassengerProfile` שומר שם, דוא״ל וטלפון מעודכן (ומנפיק token מעודכן במידת הצורך).
 - תוויות סטטוס בפרופיל משתמשות במיפוי המשותף `getStatusConfig` כדי לנרמל סטטוסים לתוויות.
-- Google Identity מוצג כשהפרופיל המקומי אינו קיים. הלקוח שולח credential (`idToken`) יחד עם טלפון מאומת ל־`loginWithGoogle`; GAS מאמת ומחזיר פרופיל/session.
 - כרטיסי נסיעה מפנים דרך `/ride/:orderId`, שמנותב למסך המעקב.
 - לשונית ההתראות קוראת את `taxi_passenger_notifications` מ־localStorage. היא אינה מחוברת כרגע ל־API של פיד התראות.
 - מסלולים אחרונים נשמרים תחת `taxi_passenger_recent_routes`, יחד עם טלפון המשתמש, ומוגבלים לשלושה מסלולים שונים.
@@ -221,7 +211,6 @@
 | `taxi_passenger_profile` | `localStorage` | cache של פרטי פרופיל. |
 | `taxi_passenger_notifications` | `localStorage` | התראות מקומיות שמוצגות בפרופיל. |
 | `taxi_passenger_recent_routes` | `localStorage` | עד שלושה מסלולים אחרונים, משויכים לטלפון. |
-| `taxi_pending_whatsapp_login_passenger` | `sessionStorage` | session, phone, שם הרשמה ו־purpose (`login`/`registration`) להמשך תהליך WhatsApp ממתין. |
 | `taxi_passenger_order_draft` | `sessionStorage` | טיוטת מסלול להזמנה מחדש. |
 | `taxi_app_script_url` | `localStorage` | כתובת GAS שנבחרה; יש להימנע מהכנסת ערך פרטי למסמך. |
 
@@ -232,15 +221,15 @@
 שמות משתני סביבה/הגדרות שהמימוש עשוי לקרוא:
 
 - `VITE_WEBAPP_URL` — כתובת GAS בזמן build; אפשר גם להגדיר URL ב־localStorage.
-- `WHATSAPP_RENDER_URL` ב־GAS — כתובת ה־Bridge הציבורי עבור תהליך אימות WhatsApp; ברירת המחדל היא `https://taxi-3f6x.onrender.com`.
+- `VITE_FIREBASE_API_KEY` / `VITE_FIREBASE_AUTH_DOMAIN` / `VITE_FIREBASE_PROJECT_ID` — הגדרות Firebase Auth בצד הלקוח (עם ערכי ברירת מחדל ב־`firebase-config.ts`).
+- `FIREBASE_API_KEY` ב־GAS — מפתח Web API של Firebase לאימות `idToken` בשרת.
 - `VITE_GOOGLE_MAPS_API_KEY` — שילוב Google Places בממשק הזמנה, אם נדרש.
-- `VITE_GOOGLE_CLIENT_ID` — Google Identity בפרופיל, אם מופעל.
 - `VITE_MASTER_CONTENT_ENABLED` — הפעלת החלפת טקסטים בדף הבית באמצעות MASTER; ברירת המחדל היא כבוי.
 - `VITE_MASTER_API_URL` — כתובת API של MASTER כששילוב התוכן מופעל.
 - `GH_API_KEY`, `GOOGLE_MAPS_API_KEY` — מפתחות geocoding/routing של GAS; לשמור ב־backend/Script Properties ולא בלקוח.
 - `BRIDGE_API_KEY` — סוד server-side בין GAS ל־Bridge; לא לחשוף בדפדפן או במסמך.
 
-בצד השרת, GAS הוא שער ההרשאות והשירותים. Google Sheets משמש מקור נתונים להזמנות/לקוחות לפי שירותי הדומיין; Firebase משמש אינטגרציה פנימית/מיקום נהג לפי תצורת השרת. הממשק אינו צריך Firebase client SDK כדי לבצע פעולות נוסע.
+בצד השרת, GAS הוא שער ההרשאות והשירותים. Google Sheets משמש מקור נתונים להזמנות/לקוחות לפי שירותי הדומיין; Firebase Auth משמש לאימות הנוסע (אימייל/סיסמה ו־Google), ו־GAS מסנכרן את פרופיל הנוסע לגיליון `Customers`.
 
 ### בקרות תשלום הנהגים אינן חלק מזרימת הנוסע
 
@@ -251,7 +240,7 @@
 אלה פרטים שנצפו בקוד הנוכחי, ולא הנחיות ליצירת תלות חדשה:
 
 1. **MASTER בדף הבית:** השילוב אופציונלי ומוגבל לתוכן תצוגה; דף הבית משתמש בטקסט מקומי כשהשילוב כבוי או כשהבקשה נכשלת.
-2. **OTP:** פונקציות עטיפה קיימות, אך GAS מחזיר `410` עבור OTP של נוסע. אין לבנות סביבן את זרימת הכניסה.
+2. **OTP ו־WhatsApp לנוסע:** פונקציות OTP ו־`completeWhatsAppLogin` לנוסע אינן פעילות ומחזירות `410`. ההזדהות מתבצעת אך ורק דרך Firebase Auth.
 3. **התראות בפרופיל:** התראות נקראות מ־localStorage בלבד; אין להתייחס אליהן כסנכרון שרת.
 4. **תוכן בלוג:** `getTaxiNews` קיים כ־wrapper; שתי קומפוננטות legacy משתמשות בו, אך הן אינן מחוברות ל־router הפעיל. הנתיבים הפעילים `/blog` ו־`/blog/:slug` משתמשים במאמרים מקומיים.
 5. **מפתח הזמנה:** `CustomerOrder` יוצר `idempotencyKey` חדש בכל שליחה. GAS מחזיר תוצאה קודמת רק להצלחה עם אותו מפתח; כשל אינו ננעל וניתן לנסות שוב עם אותו מפתח. ניסיון ידני חדש לאחר timeout עשוי לשאת מפתח אחר, ולכן אינו מזוהה בהכרח כאותה בקשה ועלול להיחסם זמנית בבקרת הקצב.
@@ -271,13 +260,14 @@
 - `config/passengerI18n.tsx` — שפה, תרגום וכיוון.
 - `services/api.ts` — כתובת GAS, envelope, timeout, נרמול שדות וטיפול בתקלות.
 - `services/passengerApi.ts` — פעולות API, בדיקת session, מסלולים אחרונים וטיוטת הזמנה.
-- `services/whatsappLogin.ts` — בקשות Bridge, polling והמשכיות login.
+- `services/passengerAuth.ts` — הרשמה והתחברות ב־Firebase Auth (אימייל/סיסמה ו־Google), איפוס סיסמה וסנכרון ל־GAS (`passengerFirebaseAuth`).
+- `firebase-config.ts` — אתחול Firebase App וייצוא פונקציות `firebase/auth`.
 - `pages/CustomerOrder.tsx` — אשף הזמנה, מחיר, כתובות, building number ושליחה.
 - `pages/OrderStatus.tsx` — חיפוש/מעקב, polling, מפה וביטול.
-- `pages/PassengerProfile.tsx` — פרופיל, היסטוריה, Google ועדכון פרטים.
+- `pages/PassengerProfile.tsx` — פרופיל, היסטוריה ועדכון פרטים.
 - `pages/RateRide.tsx` — דירוג ציבורי.
 - `pages/PrivacyPolicy.tsx`, `pages/TermsOfUse.tsx` — תוכן מדיניות ותנאים ללא חיבור backend.
 - `components/GooglePlacesAutocomplete.tsx`, `components/CityAutocomplete.tsx`, `components/PassengerVoiceButton.tsx`, `components/LiveMap.tsx` — רכיבי כתובות, קול ומפה.
 - `utils/address.ts` — צירוף/בדיקת מספר בניין.
-- GAS: `GS/entrypoints/HttpEntrypoints.gs`, `GS/api/ActionHandlers.*.gs`, `GS/security/AuthWhatsAppLogin.gs`, `GS/domain/orders/OrderCreation.gs`, `GS/domain/orders/OrderUpdates.gs`, `GS/domain/pricing/Pricing.gs`, שירותי לקוח ודירוג.
+- GAS: `GS/entrypoints/HttpEntrypoints.gs`, `GS/api/ActionHandlers.*.gs`, `GS/security/AuthFirebase.gs`, `GS/core/UtilsAuth.gs`, `GS/domain/orders/OrderCreation.gs`, `GS/domain/orders/OrderUpdates.gs`, `GS/domain/pricing/Pricing.gs`, שירותי לקוח ודירוג.
 - תוכן ציבורי מקומי: `data/blogArticles.ts` וקובצי התוכן/תרגום בפרויקט.

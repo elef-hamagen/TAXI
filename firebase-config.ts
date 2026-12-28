@@ -36,7 +36,20 @@ export const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY || '';
 
 import { initializeApp, getApps } from "firebase/app";
 import { getDatabase, Database } from "firebase/database";
-import { getAuth, signInWithCustomToken, Auth } from "firebase/auth";
+import {
+    getAuth,
+    signInWithCustomToken,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    sendPasswordResetEmail,
+    updateProfile,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signInWithRedirect,
+    getRedirectResult,
+    signOut,
+    Auth
+} from "firebase/auth";
 
 export type FirebaseInitStatus = 'initializing' | 'ready' | 'error';
 export interface FirebaseInitResult {
@@ -79,7 +92,20 @@ try {
     auth = null as unknown as Auth;
 }
 
-export { app, db, auth };
+export {
+    app,
+    db,
+    auth,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    sendPasswordResetEmail,
+    updateProfile,
+    GoogleAuthProvider,
+    signInWithPopup,
+    signInWithRedirect,
+    getRedirectResult,
+    signOut
+};
 
 /** Returns detailed initialization status and error if any. */
 export const getFirebaseInitStatus = (): FirebaseInitResult => ({

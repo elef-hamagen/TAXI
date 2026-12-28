@@ -37,45 +37,6 @@ export const PassengerProfile: React.FC = () => {
     const [error, setError] = useState('');
     const passengerPhone = localStorage.getItem('taxi_passenger_phone') || passenger?.phone || '';
 
-    // FE-14: Dep array is intentionally empty — this callback is passed to a third-party
-    // Google script on mount and must not change identity, as re-registration is not possible.
-    // All values read inside (localStorage, t) are accessed at call-time, not captured.
-    const handleGoogleCallback = useCallback(async (response: any) => {
-        setIsLoading(true);
-        setError('');
-        try {
-            const res = await sendToBackend<any>('loginWithGoogle', {
-                type: 'passenger',
-                idToken: response.credential,
-                phone: localStorage.getItem('taxi_passenger_phone') || ''
-            });
-
-            if (res.ok && res.data) {
-                const data = res.data;
-                const newPassenger = {
-                    name: data.name || '',
-                    phone: data.phone || '',
-                    email: data.email || '',
-                    totalRides: Number(data.totalRides || 0),
-                    memberSince: data.memberSince || ''
-                };
-                localStorage.setItem('taxi_passenger_profile', JSON.stringify(newPassenger));
-                localStorage.setItem('taxi_passenger_phone', data.phone || '');
-                localStorage.setItem('taxi_passenger_token', data.token || '');
-                setPassenger(newPassenger);
-                setEditName(newPassenger.name);
-                setEditEmail(newPassenger.email || '');
-            } else {
-                setError(res.error || t('שגיאה בהתחברות עם גוגל'));
-            }
-        } catch (err) {
-            console.error(err);
-            setError(t('תקלה באימות גוגל'));
-        } finally {
-            setIsLoading(false);
-        }
-    }, []);
-
     useEffect(() => {
         const stored = localStorage.getItem('taxi_passenger_profile');
         if (stored) {
@@ -86,31 +47,7 @@ export const PassengerProfile: React.FC = () => {
                 setEditEmail(data.email || '');
             } catch { }
         }
-
-        if (!stored) {
-            const initializeGoogle = () => {
-                if ((window as any).google) {
-                    (window as any).google.accounts.id.initialize({
-                        client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
-                        callback: handleGoogleCallback
-                    });
-                    const btnContainer = document.getElementById('googleBtnPassenger');
-                    if (btnContainer) {
-                        (window as any).google.accounts.id.renderButton(btnContainer, {
-                            theme: 'outline', size: 'large', width: '100%', text: 'signup_with'
-                        });
-                    }
-                }
-            };
-            const interval = setInterval(() => {
-                if ((window as any).google) {
-                    initializeGoogle();
-                    clearInterval(interval);
-                }
-            }, 500);
-            return () => clearInterval(interval);
-        }
-    }, [handleGoogleCallback]);
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
